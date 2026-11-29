@@ -38,12 +38,13 @@ abstract final class AppTheme {
     required Color text,
     required Color textSecondary,
   }) {
+    final isDark = brightness == Brightness.dark;
     final scheme = ColorScheme(
       brightness: brightness,
-      primary: brightness == Brightness.dark ? AppColors.brandTealLight : AppColors.brandTeal,
+      primary: isDark ? AppColors.brandRedLight : AppColors.brandRed,
       onPrimary: Colors.white,
-      secondary: AppColors.secondary,
-      onSecondary: Colors.white,
+      secondary: AppColors.brandYellow,
+      onSecondary: AppColors.onYellow,
       error: AppColors.negative,
       onError: Colors.white,
       surface: surface,
@@ -53,7 +54,7 @@ abstract final class AppTheme {
     );
 
     final base =
-        brightness == Brightness.dark
+        isDark
             ? ThemeData.dark(useMaterial3: true)
             : ThemeData.light(useMaterial3: true);
 
@@ -126,7 +127,7 @@ abstract final class AppTheme {
       splashFactory: NoSplash.splashFactory,
       dividerColor: border,
       appBarTheme: AppBarTheme(
-        backgroundColor: Colors.transparent,
+        backgroundColor: bg.withValues(alpha: 0.95),
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
@@ -147,12 +148,21 @@ abstract final class AppTheme {
           backgroundColor: AppColors.accent,
           foregroundColor: AppColors.onAccent,
           elevation: 0,
-          minimumSize: const Size.fromHeight(56),
+          minimumSize: const Size.fromHeight(52),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(Radii.md),
           ),
           textStyle: textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.brandRed,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Radii.md),
           ),
         ),
       ),
@@ -168,7 +178,7 @@ abstract final class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.accent,
+          foregroundColor: AppColors.brandRed,
           textStyle: textTheme.labelLarge,
         ),
       ),
@@ -176,8 +186,8 @@ abstract final class AppTheme {
         filled: true,
         fillColor: surface,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 18,
+          horizontal: 16,
+          vertical: 14,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Radii.md),
@@ -189,7 +199,7 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Radii.md),
-          borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
+          borderSide: const BorderSide(color: AppColors.brandRed, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Radii.md),
@@ -210,7 +220,9 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         height: 68,
-        indicatorColor: AppColors.accent.withValues(alpha: 0.15),
+        indicatorColor: AppColors.brandRedSoft.withValues(
+          alpha: isDark ? 0.35 : 1,
+        ),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
             fontSize: 12,
@@ -220,7 +232,7 @@ abstract final class AppTheme {
                     : FontWeight.w500,
             color:
                 states.contains(WidgetState.selected)
-                    ? AppColors.accent
+                    ? (isDark ? AppColors.brandRedLight : AppColors.brandRed)
                     : textSecondary,
           ),
         ),
@@ -228,21 +240,25 @@ abstract final class AppTheme {
           (states) => IconThemeData(
             color:
                 states.contains(WidgetState.selected)
-                    ? AppColors.accent
+                    ? (isDark ? AppColors.brandRedLight : AppColors.brandRed)
                     : textSecondary,
             size: 24,
           ),
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: surfaceHigh,
-        selectedColor: AppColors.accent.withValues(alpha: 0.15),
-        checkmarkColor: AppColors.accent,
+        backgroundColor: surface,
+        selectedColor: AppColors.brandRedSoft,
+        checkmarkColor: AppColors.brandRed,
         side: BorderSide(color: border, width: 0.8),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.pill),
         ),
         labelStyle: textTheme.labelLarge?.copyWith(fontSize: 13),
+        secondaryLabelStyle: textTheme.labelLarge?.copyWith(
+          fontSize: 13,
+          color: AppColors.brandRed,
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       ),
       snackBarTheme: SnackBarThemeData(

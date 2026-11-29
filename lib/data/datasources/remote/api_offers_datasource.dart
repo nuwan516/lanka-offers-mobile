@@ -187,16 +187,7 @@ class ApiOffersDataSource {
   }
 
   BankOffer _map(Map<String, dynamic> j) {
-    // raw_offer is only present on the detail endpoint
-    final raw = j['raw_offer'] as Map<String, dynamic>?;
-    final offerData = raw?['offer'] as Map<String, dynamic>?;
-    final merchantData = raw?['merchant'] as Map<String, dynamic>?;
-
-    final description =
-        _str(j['description']) ??
-        _str(offerData?['description'])?.trim() ??
-        _str(j['title']) ??
-        '';
+    final description = _str(j['description']) ?? _str(j['title']) ?? '';
 
     final discount = OfferSemantics.parseDiscount(
       j['discount_percentage'],
@@ -265,43 +256,24 @@ class ApiOffersDataSource {
 
     final rulePassed = j['rule_passed'] as bool? ?? true;
 
-    // Booking/restrictions from raw_offer
-    Restrictions? restrictions;
-    final bookingRequired = offerData?['bookingRequired'] as bool?;
-    final offerRestrictions =
-        (offerData?['restrictions'] as List<dynamic>?)
-            ?.whereType<String>()
-            .toList();
-    if (bookingRequired != null || offerRestrictions?.isNotEmpty == true) {
-      restrictions = Restrictions(
-        keyRestrictions: offerRestrictions ?? [],
-        bookingRequired: bookingRequired,
-      );
-    }
-
-    // Contact
-    ContactInfo? contact;
-    if (merchantData != null) {
-      final phones =
-          (merchantData['phone'] as List<dynamic>?)
-              ?.whereType<String>()
-              .where((p) => p.isNotEmpty)
-              .toList();
-      final emails =
-          (merchantData['email'] as List<dynamic>?)
-              ?.whereType<String>()
-              .where((e) => e.isNotEmpty)
-              .toList();
-      final website =
-          _str(merchantData['website']) ??
-          _str(raw?['sourceUrl']) ??
-          _str(j['source_url']);
-      if (phones?.isNotEmpty == true ||
-          emails?.isNotEmpty == true ||
-          website != null) {
-        contact = ContactInfo(phone: phones, email: emails, website: website);
-      }
-    }
+    final bookingRequired = j['booking_required'] as bool?;
+    final terms = _str(j['terms']);
+    final restrictions =
+        bookingRequired == null && terms == null
+            ? null
+            : Restrictions(
+              keyRestrictions: terms == null ? const [] : [terms],
+              bookingRequired: bookingRequired,
+            );
+    final phone = _str(j['booking_phone']);
+    final website = _str(j['source_url']);
+    final contact =
+        phone == null && website == null
+            ? null
+            : ContactInfo(
+              phone: phone == null ? null : [phone],
+              website: website,
+            );
 
     final publicImage = _str(j['image_url']);
     final resolvedImage =
@@ -326,8 +298,8 @@ class ApiOffersDataSource {
       ),
       bankName: _bankLabel(_str(j['bank']) ?? ''),
       bankCode: _str(j['bank'])?.toLowerCase(),
-      sourceUrl: _str(j['source_url']) ?? _str(raw?['sourceUrl']),
-      generalTerms: _strList(offerData?['generalTerms']),
+      sourceUrl: _str(j['source_url']),
+      generalTerms: terms == null ? const [] : [terms],
       merchantName:
           _str(j['merchant_name'])?.isNotEmpty == true
               ? j['merchant_name'] as String
@@ -341,8 +313,9 @@ class ApiOffersDataSource {
       applicableCards: cards.toSet().toList(),
       cardEligibility: cardEligibility,
       restrictions: restrictions,
-      minTransaction: _dbl(j['min_spend']) ?? _parseMinTransaction(raw),
-      maxTransaction: _dbl(j['max_discount']) ?? _parseMaxTransaction(raw),
+      minTransaction: _dbl(j['min_spend']),
+      // Public API: max_bill_value = spend ceiling; max_discount = discount cap (not transaction max).
+      maxTransaction: _dbl(j['max_bill_value']),
     );
   }
 
@@ -366,16 +339,6 @@ class ApiOffersDataSource {
       );
     }
     return result;
-  }
-
-  double? _parseMinTransaction(Map<String, dynamic>? raw) {
-    final tx = raw?['transactionRange'] as Map<String, dynamic>?;
-    return _dbl(tx?['min']);
-  }
-
-  double? _parseMaxTransaction(Map<String, dynamic>? raw) {
-    final tx = raw?['transactionRange'] as Map<String, dynamic>?;
-    return _dbl(tx?['max']);
   }
 
   String _bankLabel(String bank) =>

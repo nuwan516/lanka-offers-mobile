@@ -7,6 +7,7 @@ import '../screens/offer_detail/offer_detail_screen.dart';
 import '../screens/search/search_screen.dart';
 import '../screens/explore/explore_screen.dart';
 import '../screens/preferences/bank_card_preferences_screen.dart';
+import '../screens/notifications/notifications_screen.dart';
 
 final goRouter = GoRouter(
   initialLocation: '/splash',
@@ -51,6 +52,10 @@ final goRouter = GoRouter(
     GoRoute(
       path: '/preferences',
       builder: (context, state) => const BankCardPreferencesScreen(),
+    ),
+    GoRoute(
+      path: '/notifications',
+      builder: (context, state) => const NotificationsScreen(),
     ),
   ],
 );

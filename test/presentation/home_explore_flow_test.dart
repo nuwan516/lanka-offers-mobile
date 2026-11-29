@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lanka_offers/core/di/injection.dart';
 import 'package:lanka_offers/domain/entities/bank_summary.dart';
 import 'package:lanka_offers/domain/repositories/offer_repository.dart';
+import 'package:lanka_offers/presentation/common/widgets/bank_tile.dart';
 import 'package:lanka_offers/presentation/common/widgets/skeletons.dart';
 import 'package:lanka_offers/presentation/routes/tab_navigation.dart';
 import 'package:lanka_offers/presentation/screens/explore/explore_screen.dart';
+import 'package:lanka_offers/presentation/screens/home/bloc/home_bloc.dart';
+import 'package:lanka_offers/presentation/screens/home/bloc/home_event.dart';
+import 'package:lanka_offers/presentation/screens/home/bloc/home_state.dart';
 import 'package:lanka_offers/presentation/screens/home/home_screen.dart';
 import 'package:lanka_offers/presentation/screens/main_navigation/main_navigation_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -42,12 +47,20 @@ void main() {
           name: 'Hatton National Bank',
           activeOfferCount: 1,
         ),
-        BankSummary(code: 'boc', name: 'Bank of Ceylon', activeOfferCount: 1),
-        BankSummary(code: 'sampath', name: 'Sampath Bank', activeOfferCount: 0),
+        BankSummary(
+          code: 'boc',
+          name: 'Bank of Ceylon',
+          activeOfferCount: 1,
+        ),
+        BankSummary(
+          code: 'sampath',
+          name: 'Sampath Bank',
+          activeOfferCount: 0,
+        ),
       ],
     );
     getIt.unregister<OfferRepository>();
-    getIt.registerLazySingleton<OfferRepository>(() => repo);
+    getIt.registerSingleton<OfferRepository>(repo);
   });
 
   Future<void> pumpShell(WidgetTester tester) async {
@@ -55,8 +68,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(localized(const MainNavigationScreen()));
-    // Not pumpAndSettle: the skeleton shimmer animates until data arrives.
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
   }
@@ -73,15 +85,14 @@ void main() {
     });
 
     testWidgets(
-      'loaded: banks with live counts, and an honest zero-offer bank',
+      'loaded: bank filter chips with live counts, and an honest zero-offer bank',
       (tester) async {
         await pumpShell(tester);
 
         expect(find.byType(HomeScreen), findsOneWidget);
-        expect(find.widgetWithText(BankTile, 'Hatton National Bank'), findsOneWidget);
-        expect(find.widgetWithText(BankTile, 'Sampath Bank'), findsOneWidget);
-        expect(find.text('No active offers yet'), findsWidgets);
-        // The other seven banks have no reported count, so no count is invented.
+        // First chips are built eagerly; later ones are lazy in the horizontal list.
+        expect(find.text('HNB · 1'), findsOneWidget);
+        expect(find.text('BOC · 1'), findsOneWidget);
         expect(find.text('0 active offers'), findsNothing);
       },
     );
@@ -115,7 +126,7 @@ void main() {
         }
 
         expect(find.text('Couldn’t load offers'), findsNothing);
-        expect(find.widgetWithText(BankTile, 'Hatton National Bank'), findsOneWidget);
+        expect(find.widgetWithText(FilterChip, 'HNB · 1'), findsOneWidget);
       },
     );
 
@@ -130,33 +141,70 @@ void main() {
     });
   });
 
-  group('Home to Explore', () {
-    testWidgets('tapping a bank opens Explore filtered to that bank', (
+  group('Home bank filter chips', () {
+    HomeBloc homeBloc(WidgetTester tester) =>
+        tester
+            .element(
+              find.descendant(
+                of: find.byType(HomeScreen),
+                matching: find.byType(RefreshIndicator),
+              ),
+            )
+            .read<HomeBloc>();
+
+    testWidgets('selecting a bank filters the home offer list locally', (
       tester,
     ) async {
       await pumpShell(tester);
+      expect(find.text('BOC · 1'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(BankTile, 'Bank of Ceylon'));
-      for (var i = 0; i < 6; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-
-      expect(find.byType(ExploreScreen), findsOneWidget);
-      expect(find.byType(HomeScreen), findsNothing);
-      expect(repo.queries.last.bank, 'boc');
-      // The active filter is visible and removable.
-      expect(find.widgetWithText(InputChip, 'Bank of Ceylon'), findsOneWidget);
-      expect(find.text('1 offers'), findsOneWidget);
-    });
-
-    testWidgets('a bank with no active offers is not tappable', (tester) async {
-      await pumpShell(tester);
-
-      await tester.tap(find.widgetWithText(BankTile, 'Sampath Bank'));
-      await tester.pump(const Duration(milliseconds: 300));
+      homeBloc(tester).add(FilterHomeByBank('boc'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.byType(HomeScreen), findsOneWidget);
-      expect(find.byType(ExploreScreen), findsNothing);
+      expect(find.text('Keells'), findsOneWidget);
+      expect(find.text('Pizza Hut'), findsNothing);
+    });
+
+    testWidgets('a zero-offer bank chip is disabled', (tester) async {
+      await pumpShell(tester);
+
+      // Drag the bank chip row to reveal Sampath (SB).
+      final chipList =
+          find
+              .descendant(
+                of: find.byType(HomeScreen),
+                matching: find.byType(ListView),
+              )
+              .first;
+      await tester.drag(chipList, const Offset(-400, 0));
+      await tester.pumpAndSettle();
+
+      final sb = find.text('SB');
+      expect(sb, findsOneWidget);
+      final chip = tester.widget<FilterChip>(
+        find.ancestor(of: sb, matching: find.byType(FilterChip)),
+      );
+      expect(chip.onSelected, isNull);
+    });
+
+    testWidgets('clearing the bank chip restores all offers', (tester) async {
+      await pumpShell(tester);
+      final bloc = homeBloc(tester);
+      bloc.add(FilterHomeByBank('boc'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Keells'), findsOneWidget);
+      expect(find.text('Pizza Hut'), findsNothing);
+
+      bloc.add(FilterHomeByBank(null));
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      final state = bloc.state as HomeLoaded;
+      expect(state.selectedBankCode, isNull);
+      expect(state.allOffers.map((o) => o.merchantName), containsAll(['Pizza Hut', 'Keells']));
     });
 
     testWidgets('the nearby shortcut opens the Nearby section', (tester) async {
@@ -170,22 +218,6 @@ void main() {
       expect(find.text('Use my location'), findsOneWidget);
       expect(find.text('Kandy'), findsOneWidget);
       expect(repo.nearbyCalls, isNotEmpty);
-    });
-
-    testWidgets('removing the bank chip reloads all offers', (tester) async {
-      await pumpShell(tester);
-      await tester.tap(find.widgetWithText(BankTile, 'Bank of Ceylon'));
-      for (var i = 0; i < 6; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-
-      await tester.tap(find.byTooltip('Delete'));
-      for (var i = 0; i < 6; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-
-      expect(repo.queries.last.bank, isNull);
-      expect(find.text('2 offers'), findsOneWidget);
     });
   });
 
@@ -221,8 +253,25 @@ void main() {
             scrollable: find.byType(Scrollable).last,
           );
           expect(find.text(name), findsOneWidget, reason: name);
+          expect(find.byType(BankTile), findsWidgets);
         }
       },
     );
+
+    testWidgets('Browse bank chips filter the explore list', (tester) async {
+      await pumpShell(tester);
+      await tester.tap(find.text('Explore'));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      await tester.tap(find.widgetWithText(FilterChip, 'BOC').first);
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(find.byType(ExploreScreen), findsOneWidget);
+      expect(repo.queries.last.bank, 'boc');
+    });
   });
 }

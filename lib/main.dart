@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'core/di/injection.dart';
+import 'core/services/push_notification_service.dart';
 import 'app.dart' show LankaOffersApp, appStateKey;
 
 void main() async {
@@ -14,6 +15,8 @@ void main() async {
 
   // Configure dependencies
   await configureDependencies();
+  // Soft-init FCM (no-op when Firebase/google-services missing in local builds).
+  await getIt<PushNotificationService>().init();
 
   runApp(LankaOffersApp(key: appStateKey));
 }

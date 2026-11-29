@@ -18,3 +18,13 @@ class ChangeOfferType extends HomeEvent {
   @override
   List<Object?> get props => [offerType];
 }
+
+class FilterHomeByBank extends HomeEvent {
+  FilterHomeByBank(this.bankCode);
+
+  /// Null clears the bank chip filter.
+  final String? bankCode;
+
+  @override
+  List<Object?> get props => [bankCode];
+}

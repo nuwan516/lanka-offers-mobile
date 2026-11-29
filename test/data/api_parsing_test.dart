@@ -297,33 +297,25 @@ void main() {
       () async {
         final detail =
             _item()
-              ..['raw_offer'] = {
-                'offer': {
-                  'generalTerms': [
-                    'Minimum bill value of Rs.25,000/-',
-                    'Booking required',
-                  ],
-                  'restrictions': ['Minimum spend or pax required'],
-                  'bookingRequired': true,
-                },
-                'transactionRange': {
-                  'min': 25000,
-                  'max': null,
-                  'currency': 'LKR',
-                },
-              };
+              ..['terms'] =
+                  'Minimum bill value of Rs.25,000/-\nBooking required'
+              ..['min_spend'] = 25000
+              ..['max_bill_value'] = 100000
+              ..['max_discount'] = 5000
+              ..['booking_required'] = true
+              ..['booking_phone'] = '0112345678';
 
         final offer = await http.runWithClient(
           () => ds.fetchOfferById('a1'),
           () => _client((_) => {'body': detail}),
         );
 
-        expect(offer!.generalTerms, [
-          'Minimum bill value of Rs.25,000/-',
-          'Booking required',
-        ]);
+        expect(offer!.terms, contains('Minimum bill value of Rs.25,000/-'));
+        expect(offer.restrictions!.bookingRequired, isTrue);
+        expect(offer.contact!.phone, ['0112345678']);
         expect(offer.minTransaction, 25000);
-        expect(offer.maxTransaction, isNull);
+        // max_bill_value maps to maxTransaction; max_discount must not.
+        expect(offer.maxTransaction, 100000);
       },
     );
 

@@ -5,7 +5,7 @@ import '../../../../core/constants/banks.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../common/widgets/skeletons.dart';
 import '../../../common/widgets/state_views.dart';
-import '../../home/home_screen.dart' show BankTile;
+import '../../../common/widgets/bank_tile.dart';
 import '../cubit/banks_cubit.dart';
 
 /// The ten supported banks with live offer counts. A bank with no active

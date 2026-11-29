@@ -17,6 +17,7 @@ import '../../../domain/entities/location.dart';
 import '../../../domain/repositories/offer_repository.dart';
 import '../../../domain/repositories/user_repository.dart';
 import '../../common/widgets/bank_badge.dart';
+import '../../common/widgets/discount_badge.dart';
 import '../../common/widgets/offer_presentation.dart';
 import '../../common/widgets/offer_image.dart';
 import '../../common/widgets/state_views.dart';
@@ -317,7 +318,7 @@ class OfferDetailContent extends StatelessWidget {
               onPressed: onToggleSaved,
               icon: Icon(
                 isSaved ? Icons.favorite : Icons.favorite_border,
-                color: isSaved ? AppColors.error : secondary,
+                color: isSaved ? AppColors.brandRed : secondary,
               ),
             ),
           ],
@@ -332,14 +333,11 @@ class OfferDetailContent extends StatelessWidget {
         ],
         if (benefit != null) ...[
           const SizedBox(height: 16),
-          Text(
-            benefit,
-            style: theme.textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: isDark ? AppColors.primaryLight : AppColors.primary,
-            ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: DiscountBadge(offer: offer, large: true),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Text(
             l10n.text('detailDiscountNote'),
             style: TextStyle(color: secondary, fontSize: 12.5, height: 1.4),

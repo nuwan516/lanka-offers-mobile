@@ -1,18 +1,26 @@
 import 'package:flutter/material.dart';
 
+/// Lanka Offers brand palette — red primary, yellow accent, warm cream surface.
+/// Matches the consumer web redesign tokens.
 abstract final class AppColors {
-  // Sri Lanka Bank Deals Brand Teal (Core Identity)
-  static const Color brandTeal = Color(0xFF0F5F5C);
-  static const Color brandTealLight = Color(0xFF2A8A85);
-  static const Color brandTealSoft = Color(0xFFE6F2F1);
-  static const Color brandTealDark = Color(0xFF0A4644);
+  // Brand red
+  static const Color brandRed = Color(0xFFE53E3E);
+  static const Color brandRedDark = Color(0xFFDC2626);
+  static const Color brandRedLight = Color(0xFFF87171);
+  static const Color brandRedSoft = Color(0xFFFEE2E2);
 
-  // Primary Action Accent (Restrained Deep Teal CTA)
-  static const Color accent = brandTeal;
-  static const Color accentPressed = brandTealDark;
+  // Accent yellow (discount badges, highlights)
+  static const Color brandYellow = Color(0xFFFBBF24);
+  static const Color brandYellowDark = Color(0xFFD97706);
+  static const Color brandYellowSoft = Color(0xFFFEF3C7);
+  static const Color onYellow = Color(0xFF1C1917);
+
+  // Primary action
+  static const Color accent = brandRed;
+  static const Color accentPressed = brandRedDark;
   static const Color onAccent = Colors.white;
 
-  // Dark theme neutrals (Calm dark mode)
+  // Dark theme neutrals
   static const Color dBackground = Color(0xFF0C0C0F);
   static const Color dSurface = Color(0xFF16161B);
   static const Color dSurfaceHigh = Color(0xFF1F1F26);
@@ -21,41 +29,47 @@ abstract final class AppColors {
   static const Color dTextSecondary = Color(0xFFAABAB1);
   static const Color dTextTertiary = Color(0xFF6F7C75);
 
-  // Light theme neutrals (Warm-gray editorial)
-  static const Color lBackground = Color(0xFFF7F6F4);
+  // Light theme neutrals (warm cream)
+  static const Color lBackground = Color(0xFFFAF8F5);
   static const Color lSurface = Color(0xFFFFFFFF);
-  static const Color lSurfaceHigh = Color(0xFFF0EEEA);
-  static const Color lBorder = Color(0xFFE6E9E6);
-  static const Color lTextPrimary = Color(0xFF172321);
-  static const Color lTextSecondary = Color(0xFF697370);
-  static const Color lTextTertiary = Color(0xFF8A9491);
+  static const Color lSurfaceHigh = Color(0xFFF3F0EB);
+  static const Color lBorder = Color(0xFFE8E4DE);
+  static const Color lTextPrimary = Color(0xFF1C1917);
+  static const Color lTextSecondary = Color(0xFF57534E);
+  static const Color lTextTertiary = Color(0xFF78716C);
 
-  // Semantic (Calm, source-truthful)
+  // Semantic
   static const Color positive = Color(0xFF1C7554);
   static const Color negative = Color(0xFFB93838);
-  static const Color warning = Color(0xFF8A5D15);
+  static const Color warning = Color(0xFFB45309);
   static const Color info = Color(0xFF2563EB);
 
-  // Backward-compatible aliases for existing screens & tests
-  static const Color primary = brandTeal;
-  static const Color primaryVariant = brandTealDark;
-  static const Color primaryLight = brandTealLight;
-  static const Color primarySoft = brandTealSoft;
+  // Public aliases (screens + tests)
+  static const Color primary = brandRed;
+  static const Color primaryVariant = brandRedDark;
+  static const Color primaryLight = brandRedLight;
+  static const Color primarySoft = brandRedSoft;
 
-  static const Color secondary = Color(0xFFB45309);
-  static const Color secondaryVariant = Color(0xFF92400E);
-  static const Color secondaryLight = Color(0xFFFDE68A);
-  static const Color secondarySoft = Color(0xFFFEF3C7);
+  static const Color secondary = brandYellow;
+  static const Color secondaryVariant = brandYellowDark;
+  static const Color secondaryLight = brandYellow;
+  static const Color secondarySoft = brandYellowSoft;
 
-  static const Color flashYellow = warning;
-  static const Color hotRed = negative;
-  static const Color accentLight = brandTealLight;
+  /// @Deprecated Keep names so older call sites compile; map to brand red.
+  static const Color brandTeal = brandRed;
+  static const Color brandTealLight = brandRedLight;
+  static const Color brandTealSoft = brandRedSoft;
+  static const Color brandTealDark = brandRedDark;
+
+  static const Color flashYellow = brandYellow;
+  static const Color hotRed = brandRed;
+  static const Color accentLight = brandRedLight;
 
   static const Color background = lBackground;
   static const Color surface = lSurface;
   static const Color surfaceVariant = lSurfaceHigh;
   static const Color border = lBorder;
-  static const Color borderSubtle = Color(0xFFEEEBE5);
+  static const Color borderSubtle = Color(0xFFF0EDE8);
 
   static const Color darkBackground = dBackground;
   static const Color darkSurface = dSurface;
@@ -66,7 +80,7 @@ abstract final class AppColors {
   static const Color textSecondary = lTextSecondary;
   static const Color textTertiary = lTextTertiary;
   static const Color textOnPrimary = Colors.white;
-  static const Color textOnSecondary = onAccent;
+  static const Color textOnSecondary = onYellow;
 
   static const Color darkTextPrimary = dTextPrimary;
   static const Color darkTextSecondary = dTextSecondary;
@@ -75,23 +89,27 @@ abstract final class AppColors {
   static const Color success = positive;
   static const Color error = negative;
 
-  static const Color urgentRed = negative;
-  static const Color urgentOrange = accent;
-  static const Color urgentYellow = warning;
+  static const Color urgentRed = brandRed;
+  static const Color urgentOrange = brandYellowDark;
+  static const Color urgentYellow = brandYellow;
 
-  static const Color bankOfferColor = brandTeal;
-  static const Color shopOfferColor = accent;
+  static const Color bankOfferColor = brandRed;
+  static const Color shopOfferColor = brandYellowDark;
   static const Color promotionColor = Color(0xFF9F1239);
-  static const Color eventColor = brandTealLight;
+  static const Color eventColor = brandRedLight;
 
   static const LinearGradient primaryGradient = LinearGradient(
-    colors: [brandTeal, brandTeal],
+    colors: [brandRed, brandRedDark],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
   );
   static const LinearGradient heroRedGradient = primaryGradient;
   static const LinearGradient yellowFlashGradient = LinearGradient(
-    colors: [secondarySoft, secondarySoft],
+    colors: [brandYellow, Color(0xFFF59E0B)],
   );
-  static const LinearGradient redYellowBadgeGradient = primaryGradient;
+  static const LinearGradient redYellowBadgeGradient = LinearGradient(
+    colors: [brandYellow, Color(0xFFF59E0B)],
+  );
   static const LinearGradient accentGradient = LinearGradient(
     colors: [accent, accentPressed],
   );
@@ -99,13 +117,25 @@ abstract final class AppColors {
   static List<BoxShadow> cardShadow = [
     BoxShadow(
       color: Colors.black.withValues(alpha: 0.04),
-      blurRadius: 10,
-      offset: const Offset(0, 4),
+      blurRadius: 8,
+      offset: const Offset(0, 2),
     ),
   ];
 
-  static List<BoxShadow> redGlowShadow = const [];
-  static List<BoxShadow> yellowGlowShadow = const [];
+  static List<BoxShadow> redGlowShadow = [
+    BoxShadow(
+      color: brandRed.withValues(alpha: 0.18),
+      blurRadius: 16,
+      offset: const Offset(0, 6),
+    ),
+  ];
+  static List<BoxShadow> yellowGlowShadow = [
+    BoxShadow(
+      color: brandYellow.withValues(alpha: 0.35),
+      blurRadius: 10,
+      offset: const Offset(0, 3),
+    ),
+  ];
 
   static List<BoxShadow> elevatedShadow = [
     BoxShadow(

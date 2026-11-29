@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import '../../../../core/enums/offer_type.dart';
 import '../../../../domain/entities/bank_offer.dart';
 import '../../../../domain/entities/bank_summary.dart';
+import '../../../../domain/entities/consumer_banner.dart';
 
 abstract class HomeState extends Equatable {
   @override
@@ -24,6 +25,12 @@ class HomeLoaded extends HomeState {
   /// Live bank directory; empty when `/api/banks` could not be reached.
   final List<BankSummary> banks;
 
+  /// Active homepage-hero banners (may be empty in Stage 1).
+  final List<ConsumerBanner> banners;
+
+  /// Optional bank filter chip selection (null = all).
+  final String? selectedBankCode;
+
   HomeLoaded({
     required this.allOffers,
     required this.featuredOffers,
@@ -32,6 +39,8 @@ class HomeLoaded extends HomeState {
     required this.recentlyViewed,
     required this.selectedOfferType,
     this.banks = const [],
+    this.banners = const [],
+    this.selectedBankCode,
   });
 
   HomeLoaded copyWith({
@@ -42,6 +51,9 @@ class HomeLoaded extends HomeState {
     List<BankOffer>? recentlyViewed,
     OfferType? selectedOfferType,
     List<BankSummary>? banks,
+    List<ConsumerBanner>? banners,
+    String? selectedBankCode,
+    bool clearBank = false,
   }) {
     return HomeLoaded(
       allOffers: allOffers ?? this.allOffers,
@@ -51,6 +63,9 @@ class HomeLoaded extends HomeState {
       recentlyViewed: recentlyViewed ?? this.recentlyViewed,
       selectedOfferType: selectedOfferType ?? this.selectedOfferType,
       banks: banks ?? this.banks,
+      banners: banners ?? this.banners,
+      selectedBankCode:
+          clearBank ? null : (selectedBankCode ?? this.selectedBankCode),
     );
   }
 
@@ -63,6 +78,8 @@ class HomeLoaded extends HomeState {
     recentlyViewed,
     selectedOfferType,
     banks,
+    banners,
+    selectedBankCode,
   ];
 }
 

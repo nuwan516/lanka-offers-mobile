@@ -7,15 +7,15 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/semantics/offer_semantics.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_text_styles.dart';
 import '../../../domain/entities/bank_offer.dart';
 import '../../../domain/repositories/user_repository.dart';
 import 'bank_badge.dart';
+import 'discount_badge.dart';
 import 'offer_presentation.dart';
 import 'offer_image.dart';
 
-/// One offer in a list styled with friendly, trust-first neobank aesthetics.
-/// Tapping opens the detail pager over [contextOffers].
+/// Offer list card aligned with the web redesign: bordered surface, bank chip,
+/// bold yellow discount badge, calm meta row.
 class OfferCard extends StatefulWidget {
   const OfferCard({
     super.key,
@@ -111,16 +111,7 @@ class _OfferCardState extends State<OfferCard> {
             color: isDark ? AppColors.dSurface : AppColors.lSurface,
             borderRadius: BorderRadius.circular(Radii.lg),
             border: Border.all(color: cardBorder, width: 1.0),
-            boxShadow:
-                isDark
-                    ? null
-                    : [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.03),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
+            boxShadow: isDark ? null : AppColors.cardShadow,
           ),
           child: Material(
             color: Colors.transparent,
@@ -159,7 +150,7 @@ class _OfferCardState extends State<OfferCard> {
                           icon: Icon(
                             _saved ? Icons.favorite : Icons.favorite_border,
                             size: 20,
-                            color: _saved ? AppColors.negative : secondary,
+                            color: _saved ? AppColors.brandRed : secondary,
                           ),
                         ),
                       ],
@@ -186,33 +177,14 @@ class _OfferCardState extends State<OfferCard> {
                       ),
                     ),
                     if (benefit != null) ...[
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color:
-                              isDark
-                                  ? AppColors.brandTeal.withValues(alpha: 0.25)
-                                  : AppColors.brandTealSoft,
-                          borderRadius: BorderRadius.circular(Radii.pill),
-                        ),
-                        child: Text(
-                          benefit,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color:
-                                isDark
-                                    ? AppColors.brandTealLight
-                                    : AppColors.brandTeal,
-                            fontFeatures: AppTextStyles.tabularFeatures,
-                          ),
-                        ),
-                      ),
+                      const SizedBox(height: 10),
+                      DiscountBadge(offer: offer, compact: widget.compact),
                     ],
+                    const SizedBox(height: 10),
+                    Divider(
+                      height: 1,
+                      color: cardBorder.withValues(alpha: 0.8),
+                    ),
                     const SizedBox(height: 10),
                     Wrap(
                       spacing: 12,
@@ -224,7 +196,7 @@ class _OfferCardState extends State<OfferCard> {
                           _meta(
                             Icons.near_me_outlined,
                             _distance(offer.distanceKm!),
-                            secondary,
+                            AppColors.brandRed,
                             bold: true,
                           )
                         else if (location != null)

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../domain/usecases/get_all_offers.dart';
 import '../../../../domain/entities/bank_summary.dart';
+import '../../../../domain/entities/consumer_banner.dart';
 import '../../../../domain/usecases/get_banks.dart';
 import '../../../../domain/usecases/get_nearby_offers.dart';
 import '../../../../core/enums/offer_type.dart';
+import '../../../../core/services/engagement_prompt_service.dart';
 import 'home_event.dart';
 import 'home_state.dart';
 import '../../../../domain/entities/bank_offer.dart';
@@ -13,15 +15,18 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final GetAllOffers getAllOffers;
   final GetNearbyOffers getNearbyOffers;
   final GetBanks getBanks;
+  final EngagementPromptService engagement;
 
   HomeBloc({
     required this.getAllOffers,
     required this.getNearbyOffers,
     required this.getBanks,
+    required this.engagement,
   }) : super(HomeInitial()) {
     on<LoadHomeData>(_onLoadHomeData);
     on<RefreshHomeData>(_onRefreshHomeData);
     on<ChangeOfferType>(_onChangeOfferType);
+    on<FilterHomeByBank>(_onFilterHomeByBank);
   }
 
   Future<void> _onLoadHomeData(
@@ -33,12 +38,16 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     try {
       final allOffers = (await getAllOffers()).whereType<BankOffer>().toList();
 
-      // The bank directory is a nicety: if it fails the offers still show.
       var banks = <BankSummary>[];
       try {
         banks = await getBanks();
       } catch (_) {}
-      // Nearby results are only shown after real location is available.
+
+      var banners = <ConsumerBanner>[];
+      try {
+        banners = await engagement.loadHomeBanners();
+      } catch (_) {}
+
       final nearby = <BankOffer>[];
 
       final featured =
@@ -62,6 +71,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           recentlyViewed: const [],
           selectedOfferType: OfferType.bankOffer,
           banks: banks,
+          banners: banners,
         ),
       );
     } catch (e) {
@@ -84,6 +94,17 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       final currentState = state as HomeLoaded;
       emit(currentState.copyWith(selectedOfferType: event.offerType));
     }
+  }
+
+  void _onFilterHomeByBank(FilterHomeByBank event, Emitter<HomeState> emit) {
+    if (state is! HomeLoaded) return;
+    final current = state as HomeLoaded;
+    emit(
+      current.copyWith(
+        selectedBankCode: event.bankCode,
+        clearBank: event.bankCode == null,
+      ),
+    );
   }
 
   List<Category> _extractCategories(List<BankOffer> offers) {

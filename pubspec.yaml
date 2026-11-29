@@ -65,10 +65,28 @@ dependencies:
   google_fonts: ^6.1.0
   flutter_launcher_icons: ^0.13.1
 
+  # Push notifications (privacy-first anonymous FCM)
+  firebase_core: ^3.12.1
+  firebase_messaging: ^15.2.4
+  flutter_local_notifications: ^18.0.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^3.0.1
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icons/lanka-offers-logo.jpg
+  adaptive_icon_background: "#FAF8F5"
+  adaptive_icon_foreground: assets/icons/lanka-offers-logo.jpg
+  web:
+    generate: true
+    image_path: assets/icons/lanka-offers-logo.jpg
+    background_color: "#FAF8F5"
+    theme_color: "#E53E3E"
+
 flutter:
 
   # The following line ensures that the Material Icons font is

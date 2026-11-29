@@ -1,0 +1,60 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../../../domain/entities/consumer_banner.dart';
+
+/// Fetches public consumer engagement payloads (banners + submit-offer prompt).
+///
+/// Uses [ENGAGEMENT_API_URL] when set; otherwise the same host as offers
+/// (`API_URL` / production). Soft-fails to empty so Stage 1 stays quiet when
+/// endpoints are missing or proxied later through `backend-api`.
+class EngagementDataSource {
+  EngagementDataSource();
+
+  static const String _prodOffersUrl = 'https://api.lanka-offers.me';
+
+  String get _base {
+    const engagement = String.fromEnvironment('ENGAGEMENT_API_URL');
+    if (engagement.isNotEmpty) return engagement;
+    const api = String.fromEnvironment('API_URL');
+    if (api.isNotEmpty) return api;
+    return _prodOffersUrl;
+  }
+
+  Future<List<ConsumerBanner>> fetchBanners({
+    String placement = 'homepage-hero',
+  }) async {
+    try {
+      final uri = Uri.parse('$_base/api/banners/active').replace(
+        queryParameters: {'placement': placement},
+      );
+      final response = await http.get(uri).timeout(const Duration(seconds: 8));
+      if (response.statusCode != 200) return const [];
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final raw = body['items'] as List<dynamic>? ?? const [];
+      final items =
+          raw
+              .whereType<Map<String, dynamic>>()
+              .map(ConsumerBanner.fromJson)
+              .where((b) => b.id.isNotEmpty && b.title.isNotEmpty)
+              .toList()
+            ..sort((a, b) => a.priority.compareTo(b.priority));
+      return items;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<SubmitOfferPrompt?> fetchSubmitOfferPrompt() async {
+    try {
+      final uri = Uri.parse('$_base/api/public/submit-offer-prompt');
+      final response = await http.get(uri).timeout(const Duration(seconds: 8));
+      if (response.statusCode != 200) return null;
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      return SubmitOfferPrompt.fromJson(body);
+    } catch (_) {
+      return null;
+    }
+  }
+}

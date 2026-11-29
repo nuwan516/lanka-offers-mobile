@@ -10,6 +10,7 @@ import '../../../domain/entities/bank_offer.dart';
 import '../../../domain/entities/user_preferences.dart';
 import '../../../domain/repositories/offer_repository.dart';
 import '../../../domain/repositories/user_repository.dart';
+import '../../../core/services/push_notification_service.dart';
 
 class BankCardPreferencesScreen extends StatefulWidget {
   const BankCardPreferencesScreen({super.key});
@@ -26,6 +27,7 @@ class _BankCardPreferencesScreenState extends State<BankCardPreferencesScreen> {
   List<String> _banks = const [];
   List<String> _availableNetworks = const [];
   bool _loading = true;
+  bool _notificationsEnabled = false;
 
   @override
   void initState() {
@@ -52,6 +54,7 @@ class _BankCardPreferencesScreenState extends State<BankCardPreferencesScreen> {
       _selectedBanks.addAll(preferences.selectedBanks);
       _cardTypes.addAll(preferences.cardTypes);
       _networks.addAll(preferences.cardNetworks);
+      _notificationsEnabled = preferences.notificationsEnabled;
       _loading = false;
     });
   }
@@ -68,9 +71,12 @@ class _BankCardPreferencesScreenState extends State<BankCardPreferencesScreen> {
         preferredDistricts: old.preferredDistricts,
         preferredRadiusKm: old.preferredRadiusKm,
         savedCards: old.savedCards,
-        notificationsEnabled: old.notificationsEnabled,
+        notificationsEnabled: _notificationsEnabled,
       ),
     );
+    if (_notificationsEnabled) {
+      await getIt<PushNotificationService>().requestPermissionAndRegister();
+    }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -152,14 +158,14 @@ class _BankCardPreferencesScreenState extends State<BankCardPreferencesScreen> {
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                                 colors: [
-                                  Color(0xFF0F5F5C),
-                                  Color(0xFF0A4644),
+                                  AppColors.brandRed,
+                                  AppColors.brandRedDark,
                                 ],
                               ),
                               borderRadius: BorderRadius.circular(16),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0xFF0F5F5C).withValues(alpha: 0.25),
+                                  color: AppColors.brandRed.withValues(alpha: 0.25),
                                   blurRadius: 16,
                                   offset: const Offset(0, 6),
                                 ),
@@ -313,6 +319,19 @@ class _BankCardPreferencesScreenState extends State<BankCardPreferencesScreen> {
                                       ),
                                     )
                                     .toList(),
+                          ),
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(l10n.notifications),
+                            subtitle: const Text(
+                              'Anonymous push alerts for new offers (no account)',
+                            ),
+                            value: _notificationsEnabled,
+                            activeThumbColor: AppColors.brandRed,
+                            onChanged: (v) {
+                              HapticFeedback.selectionClick();
+                              setState(() => _notificationsEnabled = v);
+                            },
                           ),
                           if (_selectedBanks.isNotEmpty) ...[
                             Container(

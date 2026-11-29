@@ -10,7 +10,7 @@ import '../profile/profile_screen.dart';
 import '../saved/saved_offers_screen.dart';
 
 /// The four primary destinations: Home, Explore, Saved, and Settings.
-/// Styled with a calm, trust-first neobank navigation bar.
+/// Red brand indicator matches the consumer web redesign.
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
 

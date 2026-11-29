@@ -7,6 +7,10 @@ import '../../domain/repositories/user_repository.dart';
 import '../services/language_service.dart';
 import '../services/location_service.dart';
 import '../services/engagement_survey_service.dart';
+import '../services/engagement_prompt_service.dart';
+import '../../data/datasources/remote/engagement_datasource.dart';
+import '../../data/datasources/remote/notifications_datasource.dart';
+import '../services/push_notification_service.dart';
 import '../../domain/usecases/get_all_offers.dart';
 import '../../domain/usecases/get_banks.dart';
 import '../../domain/usecases/get_offers_by_type.dart';
@@ -34,12 +38,29 @@ Future<void> configureDependencies() async {
   getIt.registerSingleton<EngagementSurveyService>(
     EngagementSurveyService(sharedPreferences),
   );
+  getIt.registerLazySingleton<EngagementDataSource>(EngagementDataSource.new);
+  getIt.registerLazySingleton<EngagementPromptService>(
+    () => EngagementPromptService(
+      getIt<SharedPreferences>(),
+      getIt<EngagementDataSource>(),
+    ),
+  );
+  getIt.registerLazySingleton<NotificationsDataSource>(
+    () => NotificationsDataSource(getIt<SharedPreferences>()),
+  );
 
   // Repositories
   getIt.registerLazySingleton<OfferRepository>(() => OfferRepositoryImpl());
 
   getIt.registerLazySingleton<UserRepository>(
     () => UserRepositoryImpl(getIt<SharedPreferences>()),
+  );
+
+  getIt.registerLazySingleton<PushNotificationService>(
+    () => PushNotificationService(
+      getIt<UserRepository>(),
+      getIt<NotificationsDataSource>(),
+    ),
   );
 
   // Use cases
@@ -62,6 +83,7 @@ Future<void> configureDependencies() async {
       getAllOffers: getIt<GetAllOffers>(),
       getNearbyOffers: getIt<GetNearbyOffers>(),
       getBanks: getIt<GetBanks>(),
+      engagement: getIt<EngagementPromptService>(),
     ),
   );
 

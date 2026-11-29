@@ -11,4 +11,7 @@ class StorageKeys {
   static const String engagementSurveyState = 'phase_two_survey_state';
   static const String appOpenDays = 'app_open_days';
   static const String viewedOfferCount = 'viewed_offer_count';
+  /// ISO timestamp until which the submit-offer sheet stays hidden.
+  static const String submitOfferPromptCooldownUntil =
+      'submit_offer_prompt_cooldown_until';
 }

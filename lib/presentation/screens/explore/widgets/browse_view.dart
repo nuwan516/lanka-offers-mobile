@@ -35,6 +35,16 @@ class _BrowseViewState extends State<BrowseView> {
 
         return Column(
           children: [
+            _BankFilterChips(
+              selected: filters.bankCode,
+              onSelected:
+                  (code) => cubit.load(
+                    filters.copyWith(
+                      bankCode: code,
+                      clearBank: code == null,
+                    ),
+                  ),
+            ),
             _ScopeChips(
               selected: filters.scope,
               onSelected:
@@ -49,23 +59,6 @@ class _BrowseViewState extends State<BrowseView> {
                 selected: filters.category,
                 onSelected:
                     (c) => cubit.refine(category: c, clearCategory: c == null),
-              ),
-            if (filters.bankCode != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: InputChip(
-                    label: Text(
-                      CanonicalBanks.nameFor(
-                        filters.bankCode,
-                        l10n.locale.languageCode,
-                      ),
-                    ),
-                    onDeleted:
-                        () => cubit.load(filters.copyWith(clearBank: true)),
-                  ),
-                ),
               ),
             if (state.status == BrowseStatus.loaded)
               Padding(
@@ -178,6 +171,68 @@ class _BrowseViewState extends State<BrowseView> {
           ),
         );
     }
+  }
+}
+
+class _BankFilterChips extends StatelessWidget {
+  const _BankFilterChips({required this.selected, required this.onSelected});
+
+  final String? selected;
+  final ValueChanged<String?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return SizedBox(
+      height: 48,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: FilterChip(
+              label: Text(l10n.text('scopeAll')),
+              selected: selected == null,
+              onSelected: (_) => onSelected(null),
+              selectedColor: AppColors.brandRedSoft,
+              checkmarkColor: AppColors.brandRed,
+              labelStyle: TextStyle(
+                fontWeight: FontWeight.w600,
+                color:
+                    selected == null
+                        ? AppColors.brandRed
+                        : (isDark
+                            ? AppColors.dTextPrimary
+                            : AppColors.lTextPrimary),
+              ),
+            ),
+          ),
+          for (final bank in CanonicalBanks.all)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: FilterChip(
+                label: Text(bank.short),
+                selected: selected?.toLowerCase() == bank.code.toLowerCase(),
+                onSelected:
+                    (on) => onSelected(on ? bank.code : null),
+                selectedColor: AppColors.brandRedSoft,
+                checkmarkColor: AppColors.brandRed,
+                labelStyle: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color:
+                      selected?.toLowerCase() == bank.code.toLowerCase()
+                          ? AppColors.brandRed
+                          : (isDark
+                              ? AppColors.dTextPrimary
+                              : AppColors.lTextPrimary),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 

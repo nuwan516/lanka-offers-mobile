@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "438377891704",
+    "project_id": "lanka-offers",
+    "storage_bucket": "lanka-offers.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:438377891704:android:48e4bf191555abb090aa8d",
+        "android_client_info": {
+          "package_name": "com.lankalk.offers"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAKv9ypPc5c0j1_Ga6hYd439aV_j63Ir_s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

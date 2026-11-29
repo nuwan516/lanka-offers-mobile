@@ -6,6 +6,7 @@ import '../../../core/constants/banks.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/semantics/offer_semantics.dart';
+import '../../../core/services/engagement_prompt_service.dart';
 import '../../../core/services/engagement_survey_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -14,6 +15,9 @@ import '../../../core/widgets/pressable.dart';
 import '../../../domain/entities/bank_offer.dart';
 import '../../../domain/entities/bank_summary.dart';
 import '../../../domain/repositories/user_repository.dart';
+import '../../common/widgets/brand_logo.dart';
+import '../../common/widgets/engagement_bottom_sheet.dart';
+import '../../common/widgets/home_banner_carousel.dart';
 import '../../common/widgets/skeletons.dart';
 import '../../common/widgets/offer_card.dart';
 import '../../common/widgets/state_views.dart';
@@ -41,6 +45,7 @@ class _HomeView extends StatefulWidget {
 
 class _HomeViewState extends State<_HomeView> {
   bool _hasPreferences = false;
+  bool _promptChecked = false;
 
   @override
   void initState() {
@@ -63,7 +68,20 @@ class _HomeViewState extends State<_HomeView> {
     );
     if (await survey.isEligible(savedCount: saved.length) && mounted) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _showSurvey());
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowPrompt());
     }
+  }
+
+  Future<void> _maybeShowPrompt() async {
+    if (_promptChecked || !mounted) return;
+    _promptChecked = true;
+    try {
+      final prompt = await getIt<EngagementPromptService>().loadPromptIfDue();
+      if (prompt != null && mounted) {
+        await showEngagementBottomSheet(context, prompt: prompt);
+      }
+    } catch (_) {}
   }
 
   Future<void> _showSurvey() async {
@@ -118,7 +136,7 @@ class _HomeViewState extends State<_HomeView> {
                                     await service.submit(response: response!);
                                     if (context.mounted) Navigator.pop(context);
                                   },
-                          child: Text(l10n.text('submitFeedback')),
+                          child: Text(l10n.text('submit')),
                         ),
                         TextButton(
                           onPressed: () async {
@@ -133,6 +151,7 @@ class _HomeViewState extends State<_HomeView> {
                 ),
           ),
     );
+    if (mounted) await _maybeShowPrompt();
   }
 
   @override
@@ -147,6 +166,7 @@ class _HomeViewState extends State<_HomeView> {
         child: BlocBuilder<HomeBloc, HomeState>(
           builder: (context, state) {
             return RefreshIndicator(
+              color: AppColors.brandRed,
               onRefresh:
                   () async => context.read<HomeBloc>().add(RefreshHomeData()),
               child: CustomScrollView(
@@ -187,9 +207,15 @@ class _HomeViewState extends State<_HomeView> {
     HomeLoaded state,
     AppLocalizations l10n,
   ) {
+    final bankCode = state.selectedBankCode;
     final live =
         state.allOffers
             .where((o) => !OfferSemantics.isExpired(o.validity))
+            .where((o) {
+              if (bankCode == null) return true;
+              final code = (o.bankCode ?? '').toLowerCase();
+              return code == bankCode.toLowerCase();
+            })
             .toList();
     final highest =
         (live.where((o) => o.discount?.type == 'percentage').toList()..sort(
@@ -215,20 +241,22 @@ class _HomeViewState extends State<_HomeView> {
             .toList();
 
     return [
+      if (state.banners.isNotEmpty)
+        SliverToBoxAdapter(child: HomeBannerCarousel(banners: state.banners)),
       if (!_hasPreferences)
         SliverToBoxAdapter(child: _PersonalizePrompt(l10n: l10n)),
       SliverToBoxAdapter(
-        child: _Section(
-          title: l10n.text('sectionBanks'),
-          actionText: l10n.seeAll,
-          onAction: () => TabNavigation.openExplore(const ExploreRequest()),
-          child: _BankGrid(banks: state.banks),
+        child: _BankFilterChips(
+          banks: state.banks,
+          selectedCode: state.selectedBankCode,
+          onSelected:
+              (code) => context.read<HomeBloc>().add(FilterHomeByBank(code)),
         ),
       ),
       if (categories.isNotEmpty)
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.only(top: 16),
+            padding: const EdgeInsets.only(top: 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -257,7 +285,7 @@ class _HomeViewState extends State<_HomeView> {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.brandTealSoft,
+                            color: AppColors.brandRedSoft,
                             borderRadius: BorderRadius.circular(Radii.pill),
                           ),
                           child: Text(
@@ -265,7 +293,7 @@ class _HomeViewState extends State<_HomeView> {
                             style: const TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.brandTeal,
+                              color: AppColors.brandRed,
                             ),
                           ),
                         ),
@@ -369,11 +397,7 @@ class _HomeViewState extends State<_HomeView> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({
-    required this.isDark,
-    required this.l10n,
-    this.totalOffers,
-  });
+  const _Header({required this.isDark, required this.l10n, this.totalOffers});
 
   final bool isDark;
   final AppLocalizations l10n;
@@ -387,8 +411,7 @@ class _Header extends StatelessWidget {
     final secondary =
         isDark ? AppColors.dTextSecondary : AppColors.lTextSecondary;
     final cardBorder = isDark ? AppColors.dBorder : AppColors.lBorder;
-    final surfaceColor =
-        isDark ? AppColors.dSurface : AppColors.lSurface;
+    final surfaceColor = isDark ? AppColors.dSurface : AppColors.lSurface;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -396,35 +419,40 @@ class _Header extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              const BrandLogo(size: 36),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       l10n.text('appName'),
-                      style: theme.textTheme.headlineSmall?.copyWith(
+                      style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,
-                        fontSize: 22,
-                        letterSpacing: -0.4,
+                        fontSize: 20,
+                        letterSpacing: -0.3,
                         color: textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 2),
                     Text(
                       l10n.text('findNextOffer'),
                       style: TextStyle(
                         color: secondary,
-                        fontSize: 13,
-                        height: 1.35,
+                        fontSize: 12.5,
+                        height: 1.3,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
+              IconButton(
+                tooltip: l10n.notifications,
+                onPressed: () => context.push('/notifications'),
+                icon: const Icon(Icons.notifications_outlined),
+                color: AppColors.brandRed,
+              ),
               Pressable(
                 onTap:
                     () => TabNavigation.openExplore(
@@ -439,16 +467,6 @@ class _Header extends StatelessWidget {
                     color: surfaceColor,
                     borderRadius: BorderRadius.circular(Radii.pill),
                     border: Border.all(color: cardBorder, width: 0.8),
-                    boxShadow:
-                        isDark
-                            ? null
-                            : [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.03),
-                                blurRadius: 4,
-                                offset: const Offset(0, 1),
-                              ),
-                            ],
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -456,7 +474,7 @@ class _Header extends StatelessWidget {
                       const Icon(
                         Icons.place_outlined,
                         size: 14,
-                        color: AppColors.brandTeal,
+                        color: AppColors.brandRed,
                       ),
                       const SizedBox(width: 4),
                       Text(
@@ -486,16 +504,7 @@ class _Header extends StatelessWidget {
                   color: surfaceColor,
                   border: Border.all(color: cardBorder, width: 1.0),
                   borderRadius: BorderRadius.circular(Radii.md),
-                  boxShadow:
-                      isDark
-                          ? null
-                          : [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.03),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
+                  boxShadow: isDark ? null : AppColors.cardShadow,
                 ),
                 child: Row(
                   children: [
@@ -521,7 +530,6 @@ class _Header extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          // Clean quick actions pill row
           Row(
             children: [
               Expanded(
@@ -551,9 +559,7 @@ class _Header extends StatelessWidget {
                   label: l10n.text('endingSoon'),
                   isDark: isDark,
                   onTap:
-                      () => TabNavigation.openExplore(
-                        const ExploreRequest(),
-                      ),
+                      () => TabNavigation.openExplore(const ExploreRequest()),
                 ),
               ),
               const SizedBox(width: 8),
@@ -563,9 +569,7 @@ class _Header extends StatelessWidget {
                   label: l10n.text('allOffers'),
                   isDark: isDark,
                   onTap:
-                      () => TabNavigation.openExplore(
-                        const ExploreRequest(),
-                      ),
+                      () => TabNavigation.openExplore(const ExploreRequest()),
                 ),
               ),
             ],
@@ -604,21 +608,11 @@ class _QuickPill extends StatelessWidget {
           color: bg,
           borderRadius: BorderRadius.circular(Radii.pill),
           border: Border.all(color: border, width: 0.8),
-          boxShadow:
-              isDark
-                  ? null
-                  : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.02),
-                      blurRadius: 4,
-                      offset: const Offset(0, 1),
-                    ),
-                  ],
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: AppColors.brandTeal, size: 14),
+            Icon(icon, color: AppColors.brandRed, size: 14),
             const SizedBox(width: 4),
             Flexible(
               child: Text(
@@ -639,243 +633,130 @@ class _QuickPill extends StatelessWidget {
   }
 }
 
-class _Section extends StatelessWidget {
-  const _Section({
-    required this.title,
-    required this.child,
-    this.actionText,
-    this.onAction,
+/// Horizontal bank filter chips — filters home offer lists locally.
+class _BankFilterChips extends StatelessWidget {
+  const _BankFilterChips({
+    required this.banks,
+    required this.selectedCode,
+    required this.onSelected,
   });
 
-  final String title;
-  final Widget child;
-  final String? actionText;
-  final VoidCallback? onAction;
+  final List<BankSummary> banks;
+  final String? selectedCode;
+  final ValueChanged<String?> onSelected;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final counts = {for (final b in banks) b.code: b.activeOfferCount};
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+      padding: const EdgeInsets.only(top: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                title,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.text('sectionBanks'),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
+                  ),
                 ),
-              ),
-              if (actionText != null && onAction != null)
                 TextButton(
-                  onPressed: onAction,
+                  onPressed:
+                      () => TabNavigation.openExplore(
+                        const ExploreRequest(segment: ExploreSegment.banks),
+                      ),
                   style: TextButton.styleFrom(
                     padding: EdgeInsets.zero,
                     minimumSize: const Size(50, 30),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   child: Text(
-                    actionText!,
+                    l10n.seeAll,
                     style: const TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
                     ),
                   ),
                 ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          child,
-        ],
-      ),
-    );
-  }
-}
-
-/// The ten supported banks with neobank card tiles.
-class _BankGrid extends StatelessWidget {
-  const _BankGrid({required this.banks});
-
-  final List<BankSummary> banks;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final counts = {for (final b in banks) b.code: b.activeOfferCount};
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 600 ? 4 : 2;
-        const gap = 10.0;
-        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [
-            for (final bank in CanonicalBanks.all)
-              SizedBox(
-                width: width,
-                child: BankTile(
-                  bank: bank,
-                  count: counts[bank.code],
-                  l10n: l10n,
-                  onTap:
-                      () => TabNavigation.openExplore(
-                        ExploreRequest(bankCode: bank.code),
-                      ),
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class BankTile extends StatelessWidget {
-  const BankTile({
-    super.key,
-    required this.bank,
-    required this.count,
-    required this.l10n,
-    required this.onTap,
-  });
-
-  final CanonicalBank bank;
-
-  /// Null = the API did not report a count; 0 = reported, none active.
-  final int? count;
-  final AppLocalizations l10n;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final secondary =
-        isDark ? AppColors.dTextSecondary : AppColors.lTextSecondary;
-    final border = isDark ? AppColors.dBorder : AppColors.lBorder;
-    final none = count == 0;
-    final subtitle =
-        count == null
-            ? null
-            : none
-            ? l10n.text('bankNoActive')
-            : l10n.format('bankActiveOffers', {'count': count!});
-
-    return Semantics(
-      button: !none,
-      enabled: !none,
-      label: [bank.name, if (subtitle != null) subtitle].join(', '),
-      child: Pressable(
-        onTap: none ? null : onTap,
-        child: Container(
-          decoration: BoxDecoration(
-            color:
-                none
-                    ? (isDark
-                        ? AppColors.dBackground
-                        : AppColors.lSurfaceHigh)
-                    : (isDark ? AppColors.dSurface : AppColors.lSurface),
-            borderRadius: BorderRadius.circular(Radii.lg),
-            border: Border.all(color: border, width: 0.8),
-            boxShadow:
-                none || isDark
-                    ? null
-                    : [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.02),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-          ),
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color:
-                          isDark
-                              ? AppColors.brandTeal.withValues(alpha: 0.25)
-                              : AppColors.brandTealSoft,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      bank.short,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color:
-                            isDark
-                                ? AppColors.brandTealLight
-                                : AppColors.brandTeal,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                  ),
-                  if (count != null && count! > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color:
-                            isDark
-                                ? AppColors.dSurfaceHigh
-                                : AppColors.lSurfaceHigh,
-                        borderRadius: BorderRadius.circular(Radii.pill),
-                      ),
-                      child: Text(
-                        '$count',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: secondary,
-                          fontFeatures: AppTextStyles.tabularFeatures,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                bank.localizedName(l10n.locale.languageCode),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                  height: 1.25,
-                ),
-              ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: secondary,
-                    fontFeatures: AppTextStyles.tabularFeatures,
-                  ),
-                ),
               ],
-            ],
+            ),
           ),
-        ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 48,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: CanonicalBanks.all.length + 1,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, i) {
+                if (i == 0) {
+                  final selected = selectedCode == null;
+                  return FilterChip(
+                    selected: selected,
+                    label: Text(l10n.text('scopeAll')),
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (_) => onSelected(null),
+                    selectedColor: AppColors.brandRedSoft,
+                    checkmarkColor: AppColors.brandRed,
+                    labelStyle: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color:
+                          selected
+                              ? AppColors.brandRed
+                              : (isDark
+                                  ? AppColors.dTextPrimary
+                                  : AppColors.lTextPrimary),
+                    ),
+                  );
+                }
+                final bank = CanonicalBanks.all[i - 1];
+                final count = counts[bank.code];
+                final none = count == 0;
+                final selected =
+                    selectedCode?.toLowerCase() == bank.code.toLowerCase();
+                final label =
+                    count == null
+                        ? bank.short
+                        : '${bank.short}${count > 0 ? ' · $count' : ''}';
+                return FilterChip(
+                  selected: selected,
+                  label: Text(label),
+                  visualDensity: VisualDensity.compact,
+                  onSelected:
+                      none
+                          ? null
+                          : (_) => onSelected(selected ? null : bank.code),
+                  selectedColor: AppColors.brandRedSoft,
+                  checkmarkColor: AppColors.brandRed,
+                  labelStyle: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: AppTextStyles.tabularFeatures,
+                    color:
+                        selected
+                            ? AppColors.brandRed
+                            : (none
+                                ? (isDark
+                                    ? AppColors.dTextTertiary
+                                    : AppColors.lTextTertiary)
+                                : (isDark
+                                    ? AppColors.dTextPrimary
+                                    : AppColors.lTextPrimary)),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -894,18 +775,12 @@ class _PersonalizePrompt extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Container(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: isDark ? AppColors.dSurface : AppColors.lSurface,
           borderRadius: BorderRadius.circular(Radii.lg),
           border: Border.all(color: border, width: 1.0),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          boxShadow: AppColors.cardShadow,
         ),
         child: Row(
           children: [
@@ -913,12 +788,12 @@ class _PersonalizePrompt extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: AppColors.accent.withValues(alpha: 0.12),
+                color: AppColors.brandYellowSoft,
                 borderRadius: BorderRadius.circular(Radii.md),
               ),
               child: const Icon(
                 Icons.credit_card_rounded,
-                color: AppColors.accent,
+                color: AppColors.brandYellowDark,
                 size: 22,
               ),
             ),
@@ -952,8 +827,8 @@ class _PersonalizePrompt extends StatelessWidget {
             const SizedBox(width: 12),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.accent,
-                foregroundColor: AppColors.onAccent,
+                backgroundColor: AppColors.brandRed,
+                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 10,
