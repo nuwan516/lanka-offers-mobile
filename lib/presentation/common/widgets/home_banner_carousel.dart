@@ -27,7 +27,7 @@ class _FeaturedSlide extends _HeroSlide {
   final BannerFeaturedOffer offer;
 }
 
-List<_HeroSlide> buildHeroSlides(List<ConsumerBanner> banners) {
+List<_HeroSlide> _buildHeroSlides(List<ConsumerBanner> banners) {
   final slides = <_HeroSlide>[];
   for (final banner in banners) {
     if (slides.length >= _maxHeroSlides) break;
@@ -62,7 +62,7 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
   @override
   void initState() {
     super.initState();
-    _slides = buildHeroSlides(widget.banners);
+    _slides = _buildHeroSlides(widget.banners);
     _restartAuto();
   }
 
@@ -70,7 +70,7 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
   void didUpdateWidget(covariant HomeBannerCarousel oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.banners != widget.banners) {
-      _slides = buildHeroSlides(widget.banners);
+      _slides = _buildHeroSlides(widget.banners);
       _page = 0;
       _restartAuto();
     }
