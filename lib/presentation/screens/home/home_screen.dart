@@ -15,6 +15,7 @@ import '../../../core/widgets/pressable.dart';
 import '../../../domain/entities/bank_offer.dart';
 import '../../../domain/entities/bank_summary.dart';
 import '../../../domain/repositories/user_repository.dart';
+import '../../common/widgets/bank_badge.dart';
 import '../../common/widgets/brand_logo.dart';
 import '../../common/widgets/home_banner_carousel.dart';
 import '../../common/widgets/seasonal_overlay.dart';
@@ -746,6 +747,7 @@ class _BankFilterChips extends StatelessWidget {
                         : '${bank.short}${count > 0 ? ' · $count' : ''}';
                 return FilterChip(
                   selected: selected,
+                  avatar: BankBadge(bankName: bank.code, compact: true),
                   label: Text(label),
                   visualDensity: VisualDensity.compact,
                   onSelected:

@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/pressable.dart';
+import 'bank_badge.dart';
 
 /// Compact bank directory tile used on Explore → Banks.
 class BankTile extends StatelessWidget {
@@ -37,6 +38,7 @@ class BankTile extends StatelessWidget {
             : none
             ? l10n.text('bankNoActive')
             : l10n.format('bankActiveOffers', {'count': count!});
+    final logoAsset = BankBadge.localAssetFor(bank.code);
 
     return Semantics(
       button: !none,
@@ -61,31 +63,23 @@ class BankTile extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color:
-                          isDark
-                              ? AppColors.brandRed.withValues(alpha: 0.25)
-                              : AppColors.brandRedSoft,
+                  if (logoAsset != null)
+                    ClipRRect(
                       borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      bank.short,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color:
-                            isDark
-                                ? AppColors.brandRedLight
-                                : AppColors.brandRed,
-                        letterSpacing: 0.4,
+                      child: Image.asset(
+                        logoAsset,
+                        width: 36,
+                        height: 28,
+                        fit: BoxFit.contain,
+                        errorBuilder:
+                            (_, __, ___) => _ShortPill(
+                              short: bank.short,
+                              isDark: isDark,
+                            ),
                       ),
-                    ),
-                  ),
+                    )
+                  else
+                    _ShortPill(short: bank.short, isDark: isDark),
                   if (count != null && count! > 0)
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -137,6 +131,36 @@ class BankTile extends StatelessWidget {
               ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ShortPill extends StatelessWidget {
+  const _ShortPill({required this.short, required this.isDark});
+
+  final String short;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color:
+            isDark
+                ? AppColors.brandRed.withValues(alpha: 0.25)
+                : AppColors.brandRedSoft,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        short,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: isDark ? AppColors.brandRedLight : AppColors.brandRed,
+          letterSpacing: 0.4,
         ),
       ),
     );

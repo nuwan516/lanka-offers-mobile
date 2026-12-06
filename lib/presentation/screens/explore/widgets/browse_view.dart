@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/banks.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../common/widgets/bank_badge.dart';
 import '../../../common/widgets/skeletons.dart';
 import '../../../common/widgets/offer_card.dart';
 import '../../../common/widgets/offer_presentation.dart';
@@ -213,6 +214,7 @@ class _BankFilterChips extends StatelessWidget {
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),
               child: FilterChip(
+                avatar: BankBadge(bankName: bank.code, compact: true),
                 label: Text(bank.short),
                 selected: selected?.toLowerCase() == bank.code.toLowerCase(),
                 onSelected:
