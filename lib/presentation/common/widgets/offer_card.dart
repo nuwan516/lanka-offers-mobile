@@ -7,6 +7,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/semantics/offer_semantics.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/utils/offer_labels.dart';
 import '../../../domain/entities/bank_offer.dart';
 import '../../../core/services/local_deals_alerts_store.dart';
 import '../../../domain/repositories/user_repository.dart';
@@ -54,12 +55,19 @@ class _OfferCardState extends State<OfferCard> {
       await repository.unsaveOffer(offer.uniqueId);
     } else {
       await repository.saveOffer(offer.uniqueId);
-      final merchant =
-          offer.merchantName.isNotEmpty ? offer.merchantName : offer.title;
+      final merchant = displayMerchantName(
+        merchantName: offer.merchantName,
+        fallbackTitle: offer.title,
+      );
+      final title = displayOfferTitle(
+        title: offer.title,
+        description: offer.description,
+        merchantName: merchant,
+      );
       await getIt<LocalDealsAlertsStore>().createDealAlert(
         offerId: offer.uniqueId,
         title: 'Deal alert: $merchant',
-        message: 'Saved for later — ${offer.title}',
+        message: 'Saved for later — $title',
       );
     }
     if (mounted) setState(() => _saved = !_saved);
@@ -96,8 +104,15 @@ class _OfferCardState extends State<OfferCard> {
     final validity = OfferPresentation.validity(l10n, offer.validity);
     final expired = OfferSemantics.isExpired(offer.validity);
     final location = offerLocationLabel(l10n, offer);
-    final merchant =
-        offer.merchantName.isNotEmpty ? offer.merchantName : offer.title;
+    final merchant = displayMerchantName(
+      merchantName: offer.merchantName,
+      fallbackTitle: offer.title,
+    );
+    final title = displayOfferTitle(
+      title: offer.title,
+      description: offer.description,
+      merchantName: merchant,
+    );
     final pad = widget.compact ? 12.0 : 16.0;
 
     final cardTypes =
@@ -110,7 +125,7 @@ class _OfferCardState extends State<OfferCard> {
       button: true,
       label: [
         merchant,
-        offer.title,
+        title,
         if (benefit != null) benefit,
         validity.text,
       ].join(', '),
@@ -181,7 +196,7 @@ class _OfferCardState extends State<OfferCard> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      offer.title,
+                      title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

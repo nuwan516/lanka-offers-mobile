@@ -13,6 +13,7 @@ import '../../../core/services/engagement_survey_service.dart';
 import '../../../core/services/local_deals_alerts_store.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/utils/offer_labels.dart';
 import '../../../domain/entities/bank_offer.dart';
 import '../../../domain/entities/location.dart';
 import '../../../domain/repositories/offer_repository.dart';
@@ -160,12 +161,19 @@ class _OfferDetailScreenState extends State<OfferDetailScreen> {
       if (mounted) setState(() => _savedOfferIds.remove(offer.uniqueId));
     } else {
       await repo.saveOffer(offer.uniqueId);
-      final merchant =
-          offer.merchantName.isNotEmpty ? offer.merchantName : offer.title;
+      final merchant = displayMerchantName(
+        merchantName: offer.merchantName,
+        fallbackTitle: offer.title,
+      );
+      final title = displayOfferTitle(
+        title: offer.title,
+        description: offer.description,
+        merchantName: merchant,
+      );
       await getIt<LocalDealsAlertsStore>().createDealAlert(
         offerId: offer.uniqueId,
         title: 'Deal alert: $merchant',
-        message: 'Saved for later — ${offer.title}',
+        message: 'Saved for later — $title',
       );
       if (mounted) setState(() => _savedOfferIds.add(offer.uniqueId));
     }
@@ -317,9 +325,10 @@ class OfferDetailContent extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    offer.merchantName.isNotEmpty
-                        ? offer.merchantName
-                        : offer.title,
+                    displayMerchantName(
+                      merchantName: offer.merchantName,
+                      fallbackTitle: offer.title,
+                    ),
                     style: theme.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -365,15 +374,32 @@ class OfferDetailContent extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 12),
-        Text(offer.title, style: TextStyle(color: secondary, height: 1.4)),
-        if (offer.description.isNotEmpty &&
-            offer.description.trim() != offer.title.trim()) ...[
-          const SizedBox(height: 8),
-          Text(
-            offer.description,
-            style: TextStyle(color: secondary, height: 1.45),
-          ),
-        ],
+        Builder(
+          builder: (context) {
+            final displayTitle = displayOfferTitle(
+              title: offer.title,
+              description: offer.description,
+              merchantName: offer.merchantName,
+            );
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  displayTitle,
+                  style: TextStyle(color: secondary, height: 1.4),
+                ),
+                if (offer.description.isNotEmpty &&
+                    offer.description.trim() != displayTitle.trim()) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    offer.description,
+                    style: TextStyle(color: secondary, height: 1.45),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
         const SizedBox(height: 12),
         OfferImage(
           imageUrl: offer.featuredImage ?? offer.images.firstOrNull,
