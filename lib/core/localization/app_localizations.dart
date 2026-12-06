@@ -455,6 +455,15 @@ class AppLocalizations {
       'surveyEnough': 'Bank offers are enough for me',
       'submit': 'Submit',
       'dontAskAgain': "Don't Ask Again",
+      'feedbackTitle': 'Help us improve Lanka Offers',
+      'feedbackHint':
+          'Answer a few quick questions — no Play Store redirect.',
+      'feedbackCta': 'Share feedback',
+      'feedbackThanks': 'Thanks for your feedback!',
+      'feedbackThanksHint':
+          'Your answers help us decide what to build next.',
+      'feedbackCommentHint': 'Optional comments…',
+      'feedbackError': 'Could not send feedback. Please try again.',
     },
     'si': {
       'homeNav': 'මුල් පිටුව',

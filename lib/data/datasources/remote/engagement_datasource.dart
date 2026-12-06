@@ -63,6 +63,31 @@ class EngagementDataSource {
     }
   }
 
+  /// Anonymous in-app feedback answers (vote drawer). Soft-fails false on error.
+  Future<bool> submitFeedback({
+    required Map<String, String> answers,
+    String source = 'mobile',
+    String? locale,
+  }) async {
+    try {
+      final uri = Uri.parse('$_base/api/feedback');
+      final response = await http
+          .post(
+            uri,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'answers': answers,
+              'source': source,
+              if (locale != null && locale.isNotEmpty) 'locale': locale,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
+      return response.statusCode == 201 || response.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Soft-fails to [SiteEffect.hidden] when the endpoint is missing or offline.
   Future<SiteEffect> fetchSiteEffects() async {
     try {

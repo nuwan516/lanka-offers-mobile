@@ -136,7 +136,59 @@ class ConsumerBanner extends Equatable {
   ];
 }
 
-/// Public submit-offer / announcement prompt payload.
+/// Single question in the in-app feedback questionnaire (not Play Store).
+class FeedbackQuestion extends Equatable {
+  const FeedbackQuestion({
+    required this.id,
+    required this.type,
+    required this.required,
+    required this.prompt,
+    this.options = const [],
+    this.maxLength,
+  });
+
+  final String id;
+  final String type; // 'single' | 'text'
+  final bool required;
+  final String prompt;
+  final List<FeedbackQuestionOption> options;
+  final int? maxLength;
+
+  factory FeedbackQuestion.fromJson(Map<String, dynamic> json) =>
+      FeedbackQuestion(
+        id: json['id'] as String? ?? '',
+        type: json['type'] as String? ?? 'single',
+        required: json['required'] as bool? ?? false,
+        prompt: json['prompt'] as String? ?? '',
+        options:
+            (json['options'] as List<dynamic>? ?? const [])
+                .whereType<Map<String, dynamic>>()
+                .map(FeedbackQuestionOption.fromJson)
+                .toList(),
+        maxLength: (json['maxLength'] as num?)?.toInt(),
+      );
+
+  @override
+  List<Object?> get props => [id, type, required, prompt, options, maxLength];
+}
+
+class FeedbackQuestionOption extends Equatable {
+  const FeedbackQuestionOption({required this.id, required this.label});
+
+  final String id;
+  final String label;
+
+  factory FeedbackQuestionOption.fromJson(Map<String, dynamic> json) =>
+      FeedbackQuestionOption(
+        id: json['id'] as String? ?? '',
+        label: json['label'] as String? ?? '',
+      );
+
+  @override
+  List<Object?> get props => [id, label];
+}
+
+/// Public feedback / announcement prompt payload.
 class SubmitOfferPrompt extends Equatable {
   const SubmitOfferPrompt({
     required this.show,
@@ -145,6 +197,8 @@ class SubmitOfferPrompt extends Equatable {
     required this.ctaText,
     this.ctaUrl,
     this.cooldownDays,
+    this.mode = 'feedback',
+    this.questions = const [],
   });
 
   final bool show;
@@ -153,19 +207,37 @@ class SubmitOfferPrompt extends Equatable {
   final String ctaText;
   final String? ctaUrl;
   final int? cooldownDays;
+  final String mode;
+  final List<FeedbackQuestion> questions;
 
   factory SubmitOfferPrompt.fromJson(Map<String, dynamic> json) =>
       SubmitOfferPrompt(
         show: json['show'] as bool? ?? false,
         title: json['title'] as String? ?? '',
         body: json['body'] as String? ?? '',
-        ctaText: json['ctaText'] as String? ?? 'Learn more',
+        ctaText: json['ctaText'] as String? ?? 'Share feedback',
         ctaUrl: json['ctaUrl'] as String?,
         cooldownDays: (json['cooldownDays'] as num?)?.toInt(),
+        mode: json['mode'] as String? ?? 'feedback',
+        questions:
+            (json['questions'] as List<dynamic>? ?? const [])
+                .whereType<Map<String, dynamic>>()
+                .map(FeedbackQuestion.fromJson)
+                .where((q) => q.id.isNotEmpty)
+                .toList(),
       );
 
   @override
-  List<Object?> get props => [show, title, body, ctaText, ctaUrl, cooldownDays];
+  List<Object?> get props => [
+    show,
+    title,
+    body,
+    ctaText,
+    ctaUrl,
+    cooldownDays,
+    mode,
+    questions,
+  ];
 }
 
 /// Admin-driven seasonal overlay preset from GET /api/site-effects.
