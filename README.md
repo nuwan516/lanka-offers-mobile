@@ -59,6 +59,10 @@ flutter run --dart-define=API_URL=http://10.0.2.2:3001          # Android emulat
 
 Debug builds default to `http://localhost:3001` (`http://10.0.2.2:3001` on Android) unless `API_URL` is set.
 
+## Docs
+
+Index: [`docs/README.md`](docs/README.md) (architecture, deployment, API field mapping).
+
 ## Commands
 
 | Command | Purpose |
