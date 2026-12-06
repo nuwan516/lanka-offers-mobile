@@ -71,3 +71,43 @@ class SubmitOfferPrompt extends Equatable {
   @override
   List<Object?> get props => [show, title, body, ctaText, ctaUrl, cooldownDays];
 }
+
+/// Admin-driven seasonal overlay preset from GET /api/site-effects.
+class SiteEffect extends Equatable {
+  const SiteEffect({
+    required this.show,
+    required this.effectType,
+    required this.intensity,
+    required this.scope,
+    this.label,
+  });
+
+  static const SiteEffect hidden = SiteEffect(
+    show: false,
+    effectType: 'none',
+    intensity: 'medium',
+    scope: 'homepage',
+  );
+
+  final bool show;
+  final String effectType;
+  final String intensity;
+  final String scope;
+  final String? label;
+
+  bool get shouldRender =>
+      show &&
+      effectType != 'none' &&
+      (scope == 'homepage' || scope == 'sitewide');
+
+  factory SiteEffect.fromJson(Map<String, dynamic> json) => SiteEffect(
+    show: json['show'] as bool? ?? false,
+    effectType: json['effectType'] as String? ?? 'none',
+    intensity: json['intensity'] as String? ?? 'medium',
+    scope: json['scope'] as String? ?? 'homepage',
+    label: json['label'] as String?,
+  );
+
+  @override
+  List<Object?> get props => [show, effectType, intensity, scope, label];
+}

@@ -18,6 +18,8 @@ class EngagementPromptService {
   Future<List<ConsumerBanner>> loadDrawerBanners() =>
       _api.fetchBanners(placement: 'mobile-drawer');
 
+  Future<SiteEffect> loadSiteEffect() => _api.fetchSiteEffects();
+
   /// Returns a prompt only when the server says show and local cooldown allows.
   Future<SubmitOfferPrompt?> loadPromptIfDue() async {
     final prompt = await _api.fetchSubmitOfferPrompt();

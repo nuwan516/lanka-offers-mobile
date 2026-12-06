@@ -16,6 +16,7 @@ import '../../../domain/entities/bank_summary.dart';
 import '../../../domain/repositories/user_repository.dart';
 import '../../common/widgets/brand_logo.dart';
 import '../../common/widgets/home_banner_carousel.dart';
+import '../../common/widgets/seasonal_overlay.dart';
 import '../../common/widgets/skeletons.dart';
 import '../../common/widgets/offer_card.dart';
 import '../../common/widgets/state_views.dart';
@@ -146,43 +147,53 @@ class _HomeViewState extends State<_HomeView> {
     final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: BlocBuilder<HomeBloc, HomeState>(
-          builder: (context, state) {
-            return RefreshIndicator(
-              color: AppColors.brandRed,
-              onRefresh:
-                  () async => context.read<HomeBloc>().add(RefreshHomeData()),
-              child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: _Header(
-                      isDark: isDark,
-                      l10n: l10n,
-                      totalOffers:
-                          state is HomeLoaded ? state.allOffers.length : null,
-                    ),
-                  ),
-                  if (state is HomeLoaded)
-                    ..._loadedSlivers(context, state, l10n),
-                  if (state is HomeError)
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: LoadFailedView(
-                        onRetry:
-                            () => context.read<HomeBloc>().add(LoadHomeData()),
+      body: Stack(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: BlocBuilder<HomeBloc, HomeState>(
+              builder: (context, state) {
+                return RefreshIndicator(
+                  color: AppColors.brandRed,
+                  onRefresh:
+                      () async =>
+                          context.read<HomeBloc>().add(RefreshHomeData()),
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: _Header(
+                          isDark: isDark,
+                          l10n: l10n,
+                          totalOffers:
+                              state is HomeLoaded
+                                  ? state.allOffers.length
+                                  : null,
+                        ),
                       ),
-                    ),
-                  if (state is! HomeLoaded && state is! HomeError)
-                    const SliverToBoxAdapter(child: SkeletonFeed()),
-                  const SliverToBoxAdapter(child: SizedBox(height: 32)),
-                ],
-              ),
-            );
-          },
-        ),
+                      if (state is HomeLoaded)
+                        ..._loadedSlivers(context, state, l10n),
+                      if (state is HomeError)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: LoadFailedView(
+                            onRetry:
+                                () => context.read<HomeBloc>().add(
+                                  LoadHomeData(),
+                                ),
+                          ),
+                        ),
+                      if (state is! HomeLoaded && state is! HomeError)
+                        const SliverToBoxAdapter(child: SkeletonFeed()),
+                      const SliverToBoxAdapter(child: SizedBox(height: 32)),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+          const Positioned.fill(child: SeasonalOverlay()),
+        ],
       ),
     );
   }

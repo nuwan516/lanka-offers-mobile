@@ -57,4 +57,17 @@ class EngagementDataSource {
       return null;
     }
   }
+
+  /// Soft-fails to [SiteEffect.hidden] when the endpoint is missing or offline.
+  Future<SiteEffect> fetchSiteEffects() async {
+    try {
+      final uri = Uri.parse('$_base/api/site-effects');
+      final response = await http.get(uri).timeout(const Duration(seconds: 8));
+      if (response.statusCode != 200) return SiteEffect.hidden;
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      return SiteEffect.fromJson(body);
+    } catch (_) {
+      return SiteEffect.hidden;
+    }
+  }
 }
