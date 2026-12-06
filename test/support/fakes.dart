@@ -29,6 +29,9 @@ BankOffer testOffer({
   DateTime? validUntil,
   bool noExpiry = false,
   String? scope = 'EXPLICIT_BRANCH',
+  String? locationPrecision,
+  String? sourceType,
+  String? discountQualifier,
   List<Location>? locations,
   CardEligibility? eligibility,
   List<String> generalTerms = const [],
@@ -53,6 +56,7 @@ BankOffer testOffer({
     discount: OfferSemantics.parseDiscount(
       discountRaw,
       evidence: discountEvidence ?? title,
+      qualifier: discountQualifier,
     ),
     validity:
         noExpiry
@@ -77,6 +81,8 @@ BankOffer testOffer({
           ),
         ],
     locationScope: scope,
+    locationPrecision: locationPrecision,
+    sourceType: sourceType ?? 'BANK',
     applicableCards: applicableCards,
     cardEligibility: eligibility,
     generalTerms: generalTerms,

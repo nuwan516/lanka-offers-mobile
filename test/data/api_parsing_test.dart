@@ -15,6 +15,9 @@ Map<String, dynamic> _item({
   String? validTo = '2026-12-31T00:00:00.000Z',
   String scope = 'EXPLICIT_BRANCH',
   String? imageUrl,
+  String? discountQualifier,
+  String? locationPrecision,
+  String? sourceType = 'BANK',
 }) => {
   'id': id,
   'unique_id': uniqueId,
@@ -28,6 +31,9 @@ Map<String, dynamic> _item({
   'canonical_merchant': null,
   'location_scope': scope,
   'discount_percentage': discount,
+  'discount_qualifier': discountQualifier,
+  'location_precision': locationPrecision,
+  'source_type': sourceType,
   'valid_from': '2026-01-01T00:00:00.000Z',
   'valid_to': validTo,
   'card_eligibility': {
@@ -79,10 +85,38 @@ void main() {
         expect(o.bankCode, 'peoples');
         expect(o.bankName, "People's Bank");
         expect(o.sourceUrl, 'https://example-bank.lk/offers/uh');
+        expect(o.sourceType, 'BANK');
         expect(o.cardEligibility!.cardTypes, ['Credit Card']);
         expect(o.cardEligibility!.networks, ['Visa']);
       },
     );
+
+    test('reads additive discount_qualifier and location_precision', () async {
+      final offers = await http.runWithClient(
+        () => ds.fetchOffers(),
+        () => _client(
+          (_) => {
+            'body': {
+              'items': [
+                _item(
+                  title: '20% Off at Keells',
+                  discount: '20',
+                  discountQualifier: 'UP_TO',
+                  locationPrecision: 'AREA',
+                ),
+              ],
+              'total': 1,
+            },
+          },
+        ),
+      );
+
+      final o = offers.single;
+      expect(o.discount!.isUpTo, isTrue);
+      expect(o.discount!.qualifier, 'UP_TO');
+      expect(o.locationPrecision, 'AREA');
+      expect(OfferSemantics.canShowOnMap(o), isFalse);
+    });
 
     test(
       'resolves the approved public image URL into consumer image fields',
@@ -316,6 +350,56 @@ void main() {
         expect(offer.minTransaction, 25000);
         // max_bill_value maps to maxTransaction; max_discount must not.
         expect(offer.maxTransaction, 100000);
+      },
+    );
+
+    test(
+      'normalizes admin geo keys, recovers T&Cs, and derives installment plans',
+      () async {
+        final detail =
+            _item(
+              title: 'Up to 06 months 0% installments at Suriyage Bike Shop',
+              discount: '0',
+              locationPrecision: 'AREA',
+            )
+              ..['description'] =
+                  '0% + 03 ,06 months installment plans for transactions above Rs.10,000 to Rs.1 million'
+              ..['merchant_location'] =
+                  'Sri Jayawardenepura Kotte HNB INSTALLMENT PROMOTION TERMS AND CONDITIONS: The card member may perform purchases and convert to installment plan within 5 calendar days from the transaction date by calling the bank.'
+              ..['terms'] = null
+              ..['min_spend'] = '10000'
+              ..['max_bill_value'] = '1000000'
+              ..['installment_plans'] = []
+              ..['geo_locations'] = [
+                {
+                  'latitude': 6.8869769,
+                  'longitude': 79.9020976,
+                  'branchName': 'Suriyage Bike Shop',
+                  'formattedAddress':
+                      '555, Sri Jayawardenepura Kotte 10100',
+                },
+              ];
+
+        final offer = await http.runWithClient(
+          () => ds.fetchOfferById('a1'),
+          () => _client((_) => {'body': detail}),
+        );
+
+        expect(offer!.locations, hasLength(1));
+        expect(offer.locations.first.name, 'Suriyage Bike Shop');
+        expect(offer.locations.first.address, contains('Kotte'));
+        expect(offer.merchantLocation, isNull);
+        expect(offer.generalTerms, isNotEmpty);
+        expect(offer.minTransaction, 10000);
+        expect(offer.maxTransaction, 1000000);
+        expect(
+          offer.installmentPlans!.map((p) => p.months).toList()..sort(),
+          [3, 6],
+        );
+        expect(
+          OfferSemantics.confirmedBranches(offer),
+          hasLength(1),
+        );
       },
     );
 

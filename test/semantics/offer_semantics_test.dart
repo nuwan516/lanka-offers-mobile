@@ -72,6 +72,24 @@ void main() {
       expect(OfferSemantics.parseDiscount('0'), isNull);
     });
 
+    test('API discount_qualifier overrides title heuristics', () {
+      final forcedExact = OfferSemantics.parseDiscount(
+        '50',
+        evidence: 'Up to 50% off dining',
+        qualifier: 'EXACT',
+      )!;
+      expect(forcedExact.isUpTo, isFalse);
+      expect(forcedExact.qualifier, 'EXACT');
+
+      final forcedUpTo = OfferSemantics.parseDiscount(
+        '20',
+        evidence: '20% Off at Keells',
+        qualifier: 'UP_TO',
+      )!;
+      expect(forcedUpTo.isUpTo, isTrue);
+      expect(forcedUpTo.qualifier, 'UP_TO');
+    });
+
     test('free-text discounts are kept verbatim, not reinterpreted', () {
       final d = OfferSemantics.parseDiscount('20% (min. spend Rs. 5,000)')!;
       expect(d.type, 'text');

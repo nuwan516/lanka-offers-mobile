@@ -62,5 +62,27 @@ void main() {
         isFalse,
       );
     });
+
+    test('street-level coords win over a stale API AREA stamp', () {
+      final areaLooking = testOffer(
+        locations: [_loc('Colombo, Sri Lanka')],
+        locationPrecision: 'BRANCH',
+      );
+      final staleAreaStamp = testOffer(
+        locationPrecision: 'AREA',
+      );
+      final trueArea = testOffer(
+        locations: [_loc('Colombo, Sri Lanka')],
+        locationPrecision: 'AREA',
+      );
+
+      expect(OfferSemantics.hasConfirmedBranch(areaLooking), isTrue);
+      expect(OfferSemantics.confirmedBranches(areaLooking), hasLength(1));
+      // Unnormalized production geos often stamp AREA even for street addresses.
+      expect(OfferSemantics.canShowOnMap(staleAreaStamp), isTrue);
+      expect(OfferSemantics.confirmedBranches(staleAreaStamp), isNotEmpty);
+      expect(OfferSemantics.canShowOnMap(trueArea), isFalse);
+      expect(OfferSemantics.confirmedBranches(trueArea), isEmpty);
+    });
   });
 }

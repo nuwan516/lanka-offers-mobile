@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../common/widgets/engagement_prompt_bar.dart';
 import '../../routes/tab_navigation.dart';
 import '../explore/explore_screen.dart';
 import '../home/home_screen.dart';
@@ -64,7 +65,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      body: _screens[_currentIndex],
+      body: EngagementHost(child: _screens[_currentIndex]),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           border: Border(

@@ -48,7 +48,7 @@ class EngagementDataSource {
 
   Future<SubmitOfferPrompt?> fetchSubmitOfferPrompt() async {
     try {
-      final uri = Uri.parse('$_base/api/public/submit-offer-prompt');
+      final uri = Uri.parse('$_base/api/submit-offer-prompt');
       final response = await http.get(uri).timeout(const Duration(seconds: 8));
       if (response.statusCode != 200) return null;
       final body = jsonDecode(response.body) as Map<String, dynamic>;

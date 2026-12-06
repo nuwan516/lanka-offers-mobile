@@ -43,10 +43,10 @@ State management stays BLoC/Cubit with GetIt; no other state framework is used.
 
 All screens go through `OfferSemantics` and `OfferPresentation`:
 
-- **Discount**: "Up to N%" only when the bank's own title/description says "up to" for that same N. The API has no "up to" flag. Otherwise "N% off". Free text is kept verbatim.
+- **Discount**: Prefer API `discount_qualifier` (`UP_TO` / `EXACT`). Fall back to bank title/description wording for the same N only when the qualifier is absent or `UNSPECIFIED`. Otherwise "N% off". Free text is kept verbatim.
 - **Spend limits**: minimum / maximum transaction from public fields `min_spend` and `max_bill_value`. A discount cap (`max_discount`) is never shown as a transaction max; a cap or minimum-bill sentence is quoted verbatim from the terms.
 - **Expiry**: valid through the whole last day in Sri Lanka time (UTC+05:30); no end date is labelled as such.
-- **Location**: online and island-wide offers are never pinned. A location whose address is only a place name (for example `Colombo, Sri Lanka`) is *area-only*: no pin, no distance, listed after confirmed branches. This is a conservative client rule because the API has no precision flag; an additive `location_precision` field would replace it.
+- **Location**: Prefer API `location_precision` (`BRANCH` / `AREA` / `ONLINE` / `NATIONWIDE`). Fall back to scope + place-name heuristics only when the field is absent. Online and island-wide offers are never pinned.
 
 ## Configuration
 

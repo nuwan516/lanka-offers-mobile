@@ -137,13 +137,15 @@ final RegExp _trailingCountry = RegExp(
 /// labelled as an area, and a branch is named only when the source gave an
 /// address.
 String? offerLocationLabel(AppLocalizations l10n, BankOffer offer) {
-  switch (offer.locationScope) {
-    case 'ONLINE':
-      return l10n.text('scopeOnline');
-    case 'NATIONWIDE':
-      return l10n.text('scopeNationwide');
-    case 'UNRESOLVED':
-      return null;
+  final precision = offer.locationPrecision?.trim().toUpperCase();
+  if (precision == 'ONLINE' || offer.locationScope == 'ONLINE') {
+    return l10n.text('scopeOnline');
+  }
+  if (precision == 'NATIONWIDE' || offer.locationScope == 'NATIONWIDE') {
+    return l10n.text('scopeNationwide');
+  }
+  if (offer.locationScope == 'UNRESOLVED' && precision == null) {
+    return null;
   }
 
   final confirmed = OfferSemantics.confirmedBranches(offer);
@@ -153,22 +155,50 @@ String? offerLocationLabel(AppLocalizations l10n, BankOffer offer) {
         (first.address.isNotEmpty ? first.address : first.name)
             .replaceFirst(_trailingCountry, '')
             .trim();
-    return l10n.format('locationAreaOnly', {'area': area});
+    if (area.isNotEmpty) {
+      return l10n.format('locationAreaOnly', {'area': area});
+    }
+    final merchantArea = _shortMerchantPlace(offer.merchantLocation);
+    if (merchantArea != null) {
+      return l10n.format('locationAreaOnly', {'area': merchantArea});
+    }
   }
 
   final first = confirmed.isNotEmpty ? confirmed.first : null;
   final place =
       first == null
           ? null
-          : (first.city.isNotEmpty ? first.city : first.district);
+          : (first.city.isNotEmpty
+              ? first.city
+              : first.district.isNotEmpty
+              ? first.district
+              : first.name.isNotEmpty
+              ? first.name
+              : first.address.isNotEmpty
+              ? first.address.split(',').first.trim()
+              : null);
   final text =
       (place != null && place.isNotEmpty)
           ? place
-          : offer.merchantLocation?.split(RegExp(r'[,;\n|]')).first.trim();
+          : _shortMerchantPlace(offer.merchantLocation);
   if (text == null || text.isEmpty) {
     return offer.locationScope == 'SELECTED_OUTLETS'
         ? l10n.text('detailScopeSelected')
         : null;
   }
   return confirmed.length > 1 ? '$text +${confirmed.length - 1}' : text;
+}
+
+String? _shortMerchantPlace(String? merchantLocation) {
+  if (merchantLocation == null) return null;
+  final cleaned = merchantLocation.trim();
+  if (cleaned.isEmpty) return null;
+  if (cleaned.length >= 100 &&
+      RegExp(
+        r'terms\s*(and|&)\s*conditions|installment\s+plan|promotional\s+period|card\s+member',
+        caseSensitive: false,
+      ).hasMatch(cleaned)) {
+    return null;
+  }
+  return cleaned.split(RegExp(r'[,;\n|]')).first.trim();
 }

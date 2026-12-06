@@ -16,8 +16,10 @@ This document maps the backend normalized offer records (from the scraper/valida
 
 | Backend normalized field | Current Flutter field | Compatible | Conversion needed | Missing |
 |---|---|---|---|---|
-| `source_url` | — | No | — | **Yes** — not in any entity |
-| `source_type` (e.g., bank_website, shop_website, social, manual) | — | No | — | **Yes** — not in any entity |
+| `source_url` | `BankOffer.sourceUrl` | Yes | — | — |
+| `source_type` (public: always `BANK` on `/api/offers`) | `BankOffer.sourceType` | Yes | Uppercase | — |
+| `discount_qualifier` | `Discount.qualifier` / `isUpTo` | Yes | Prefer over title heuristics | — |
+| `location_precision` | `BankOffer.locationPrecision` | Yes | Prefer over address heuristics | — |
 | `source_retrieval_time` (ISO 8601) | — | No | — | **Yes** — not in any entity |
 | `bank` | `BankOffer.bankName` | Yes | String match | — |
 | `card_type` (VISA, MASTERCARD, AMEX) | `BankOffer.applicableCards` | Partial | Currently `List<String>`, needs enum normalization | — |

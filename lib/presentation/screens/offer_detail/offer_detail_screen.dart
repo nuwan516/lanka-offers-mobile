@@ -278,11 +278,19 @@ class OfferDetailContent extends StatelessWidget {
           offer,
         ).where(_validCoordinates).toList();
     final pinnable = branches.isNotEmpty && OfferSemantics.canShowOnMap(offer);
-    final areaOnly =
-        offer.locations.isNotEmpty &&
-        OfferSemantics.confirmedBranches(offer).isEmpty &&
-        offer.locationScope != 'ONLINE' &&
-        offer.locationScope != 'NATIONWIDE';
+    final precision = offer.locationPrecision?.toUpperCase();
+    // Street-level branches override a stale API AREA stamp.
+    final areaOnly = branches.isNotEmpty
+        ? false
+        : precision == 'AREA'
+            ? true
+            : precision == 'BRANCH' ||
+                    precision == 'ONLINE' ||
+                    precision == 'NATIONWIDE'
+                ? false
+                : offer.locations.isNotEmpty &&
+                    offer.locationScope != 'ONLINE' &&
+                    offer.locationScope != 'NATIONWIDE';
     final terms = offer.generalTerms;
     final statedLimits = [
       ...OfferSemantics.minSpendStatements(terms),
@@ -345,6 +353,14 @@ class OfferDetailContent extends StatelessWidget {
         ],
         const SizedBox(height: 12),
         Text(offer.title, style: TextStyle(color: secondary, height: 1.4)),
+        if (offer.description.isNotEmpty &&
+            offer.description.trim() != offer.title.trim()) ...[
+          const SizedBox(height: 8),
+          Text(
+            offer.description,
+            style: TextStyle(color: secondary, height: 1.45),
+          ),
+        ],
         const SizedBox(height: 12),
         OfferImage(
           imageUrl: offer.featuredImage ?? offer.images.firstOrNull,
@@ -354,6 +370,7 @@ class OfferDetailContent extends StatelessWidget {
 
         if (offer.minTransaction != null ||
             offer.maxTransaction != null ||
+            (offer.installmentPlans?.isNotEmpty ?? false) ||
             statedLimits.isNotEmpty)
           _Section(
             title: l10n.text('detailTerms'),
@@ -370,6 +387,11 @@ class OfferDetailContent extends StatelessWidget {
                     l10n.text('detailMaxTransaction'),
                     'LKR ${_currency.format(offer.maxTransaction)}',
                   ),
+                if (offer.installmentPlans?.isNotEmpty ?? false) ...[
+                  const SizedBox(height: 6),
+                  for (final plan in offer.installmentPlans!)
+                    _Bullet(plan.description),
+                ],
                 if (statedLimits.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Text(
@@ -394,37 +416,71 @@ class OfferDetailContent extends StatelessWidget {
                 _scopeLabel(l10n),
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
-              if (offer.merchantLocation != null &&
-                  offer.locationScope != 'ONLINE' &&
-                  offer.locationScope != 'NATIONWIDE') ...[
-                const SizedBox(height: 4),
-                Text(
-                  offer.merchantLocation!,
-                  style: TextStyle(color: secondary, height: 1.4),
-                ),
-              ],
-              if (areaOnly) ...[
+              if (areaOnly && branches.isEmpty) ...[
                 const SizedBox(height: 4),
                 Text(
                   l10n.text('detailAreaOnly'),
                   style: TextStyle(color: secondary, height: 1.4),
                 ),
               ],
-              for (final loc in branches.take(5))
+              for (final loc in branches.take(8))
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   dense: true,
                   leading: const Icon(Icons.place_outlined),
                   title: Text(
-                    loc.name.isNotEmpty ? loc.name : offer.merchantName,
+                    loc.name.isNotEmpty
+                        ? loc.name
+                        : (loc.address.isNotEmpty
+                            ? loc.address.split(',').first.trim()
+                            : offer.merchantName),
                   ),
-                  subtitle: loc.address.isNotEmpty ? Text(loc.address) : null,
+                  subtitle:
+                      loc.address.isNotEmpty && loc.address != loc.name
+                          ? Text(loc.address)
+                          : null,
                   trailing: IconButton(
                     tooltip: l10n.getDirections,
                     icon: const Icon(Icons.directions_outlined),
                     onPressed: () => _openDirections(loc),
                   ),
                 ),
+              if (offer.merchantLocation != null &&
+                  offer.merchantLocation!.trim().isNotEmpty &&
+                  offer.locationScope != 'ONLINE') ...[
+                const SizedBox(height: 6),
+                Text(
+                  offer.merchantLocation!,
+                  style: TextStyle(color: secondary, height: 1.4),
+                ),
+              ],
+              if (branches.isEmpty &&
+                  !areaOnly &&
+                  (offer.merchantLocation == null ||
+                      offer.merchantLocation!.trim().isEmpty) &&
+                  offer.locations.isNotEmpty)
+                for (final loc in offer.locations.take(8))
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    leading: const Icon(Icons.place_outlined),
+                    title: Text(
+                      loc.name.isNotEmpty
+                          ? loc.name
+                          : (loc.address.isNotEmpty
+                              ? loc.address.split(',').first.trim()
+                              : offer.merchantName),
+                    ),
+                    subtitle:
+                        loc.address.isNotEmpty && loc.address != loc.name
+                            ? Text(loc.address)
+                            : null,
+                    trailing: IconButton(
+                      tooltip: l10n.getDirections,
+                      icon: const Icon(Icons.directions_outlined),
+                      onPressed: () => _openDirections(loc),
+                    ),
+                  ),
             ],
           ),
         ),
@@ -445,16 +501,12 @@ class OfferDetailContent extends StatelessWidget {
           child: _eligibility(l10n, secondary),
         ),
 
-        if (terms.isNotEmpty || (offer.terms?.isNotEmpty ?? false))
+        if (terms.isNotEmpty)
           _Section(
             title: l10n.termsAndConditions,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final t in terms) _Bullet(t),
-                if (offer.terms != null && offer.terms!.isNotEmpty)
-                  Text(offer.terms!, style: const TextStyle(height: 1.45)),
-              ],
+              children: [for (final t in terms) _Bullet(t)],
             ),
           ),
 

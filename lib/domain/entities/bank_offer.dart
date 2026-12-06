@@ -12,6 +12,10 @@ class BankOffer extends BaseOffer {
   final String merchantName;
   final String? canonicalMerchant;
   final String? locationScope;
+  /// API additive: BRANCH | AREA | ONLINE | NATIONWIDE when present.
+  final String? locationPrecision;
+  /// API additive: always BANK on `/api/offers`.
+  final String? sourceType;
   final Discount? discount;
   final List<InstallmentPlan>? installmentPlans;
   final List<String> applicableCards;
@@ -43,6 +47,8 @@ class BankOffer extends BaseOffer {
     required this.merchantName,
     this.canonicalMerchant,
     this.locationScope,
+    this.locationPrecision,
+    this.sourceType,
     this.merchantLocation,
     this.terms,
     this.distanceKm,
@@ -103,6 +109,8 @@ class BankOffer extends BaseOffer {
     merchantName,
     canonicalMerchant,
     locationScope,
+    locationPrecision,
+    sourceType,
     merchantLocation,
     terms,
     distanceKm,

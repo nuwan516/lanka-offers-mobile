@@ -6,7 +6,6 @@ import '../../../core/services/engagement_prompt_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../domain/entities/consumer_banner.dart';
-import 'brand_logo.dart';
 
 /// Bottom sheet for submit-offer / announcement special cases.
 /// Privacy-first: dismissal is stored only on-device.
@@ -26,7 +25,20 @@ Future<void> showEngagementBottomSheet(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Center(child: BrandLogo(size: 48)),
+                Center(
+                  child: Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: AppColors.brandYellow,
+                      borderRadius: BorderRadius.circular(Radii.pill),
+                    ),
+                    child: const Icon(
+                      Icons.thumb_up_alt_rounded,
+                      color: AppColors.onYellow,
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 16),
                 Text(
                   prompt.title,

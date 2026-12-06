@@ -5,10 +5,9 @@ import '../../domain/entities/validity_period.dart';
 
 /// Single place for the financial wording rules shared by every screen.
 ///
-/// The public API has no reliable "up to" flag, no structured maximum-discount
-/// cap and no structured minimum spend, so nothing here invents them: the
-/// qualifier comes only from the bank's own wording, and cap/minimum
-/// statements are quoted verbatim from the terms rather than interpreted.
+/// Prefer additive API fields (`discount_qualifier`, `location_precision`) when
+/// present. Otherwise fall back to bank wording / geo heuristics — never invent
+/// "up to" or BRANCH precision without evidence.
 class OfferSemantics {
   OfferSemantics._();
 
@@ -33,22 +32,34 @@ class OfferSemantics {
         .any((m) => double.parse(m.group(1)!).round() == percent.round());
   }
 
-  /// Parses the API's `discount_percentage`, which is a bare number in the
-  /// common case and free text otherwise (kept verbatim, never dropped).
-  static Discount? parseDiscount(dynamic raw, {String? evidence}) {
+  /// Parses the API's `discount_percentage`. Prefer [qualifier] from the API.
+  static Discount? parseDiscount(
+    dynamic raw, {
+    String? evidence,
+    String? qualifier,
+  }) {
     if (raw == null) return null;
     final text = raw.toString().trim();
     if (text.isEmpty) return null;
 
+    final normalizedQualifier = qualifier?.trim().toUpperCase();
     final pct = double.tryParse(text);
     if (pct != null) {
       if (pct <= 0) return null;
-      final upTo = isUpToPercent(pct, evidence);
+      final bool upTo;
+      if (normalizedQualifier == 'UP_TO') {
+        upTo = true;
+      } else if (normalizedQualifier == 'EXACT') {
+        upTo = false;
+      } else {
+        upTo = isUpToPercent(pct, evidence);
+      }
       return Discount(
         type: 'percentage',
         value: pct,
         description: '${upTo ? 'Up to ' : ''}${pct.toStringAsFixed(0)}% off',
         isUpTo: upTo,
+        qualifier: normalizedQualifier,
       );
     }
 
@@ -57,6 +68,7 @@ class OfferSemantics {
       type: 'text',
       value: match != null ? double.tryParse(match.group(1)!) : null,
       description: text,
+      qualifier: normalizedQualifier,
     );
   }
 
@@ -129,11 +141,8 @@ class OfferSemantics {
     'UNRESOLVED',
   };
 
-  /// The geocoder sometimes resolves "Colombo, Sri Lanka" to the city centre and
-  /// reports it as resolved. The API carries no precision flag, so a location
-  /// whose address is only a place name (no street, no number, at most two
-  /// words) is treated as area-level: it is never pinned and never given a
-  /// distance, because that would present a town centre as a branch.
+  /// Heuristic when API `location_precision` is absent: a place-name-only
+  /// geocode (e.g. "Colombo") is area-level, never a branch pin.
   static bool isAreaLevel(Location location) {
     final raw =
         (location.address.isNotEmpty ? location.address : location.name).trim();
@@ -153,12 +162,39 @@ class OfferSemantics {
   }
 
   /// Locations that are a real branch address rather than just an area.
-  static List<Location> confirmedBranches(BankOffer offer) =>
-      offer.locations.where((l) => !isAreaLevel(l)).toList();
+  /// Street-level coords win over a stale API `AREA` stamp (unnormalized geos).
+  static List<Location> confirmedBranches(BankOffer offer) {
+    final precision = offer.locationPrecision?.trim().toUpperCase();
+    if (precision == 'ONLINE' || precision == 'NATIONWIDE') {
+      return const [];
+    }
+    final scope = offer.locationScope?.trim().toUpperCase();
+    if (scope == 'ONLINE' || scope == 'NATIONWIDE') {
+      return const [];
+    }
+    final streetLevel =
+        offer.locations.where((l) => !isAreaLevel(l)).toList(growable: false);
+    if (streetLevel.isNotEmpty) {
+      return List<Location>.unmodifiable(streetLevel);
+    }
+    if (precision == 'AREA') return const [];
+    if (precision == 'BRANCH') {
+      return List<Location>.unmodifiable(offer.locations);
+    }
+    return const [];
+  }
 
-  static bool hasConfirmedBranch(BankOffer offer) =>
-      !_unpinnableScopes.contains(offer.locationScope) &&
-      confirmedBranches(offer).isNotEmpty;
+  static bool hasConfirmedBranch(BankOffer offer) {
+    final precision = offer.locationPrecision?.trim().toUpperCase();
+    if (precision == 'ONLINE' || precision == 'NATIONWIDE') {
+      return false;
+    }
+    if (confirmedBranches(offer).isNotEmpty) return true;
+    if (precision == 'BRANCH') return offer.locations.isNotEmpty;
+    if (precision == 'AREA') return false;
+    return !_unpinnableScopes.contains(offer.locationScope) &&
+        offer.locations.any((l) => !isAreaLevel(l));
+  }
 
   /// Only offers with a confirmed branch may be pinned or given a distance.
   static bool canShowOnMap(BankOffer offer) => hasConfirmedBranch(offer);

@@ -6,6 +6,7 @@ import '../../../domain/entities/bank_offer.dart';
 import '../../../domain/entities/bank_summary.dart';
 import '../../../domain/entities/card_eligibility.dart';
 import '../../../domain/entities/contact_info.dart';
+import '../../../domain/entities/installment_plan.dart';
 import '../../../domain/entities/location.dart';
 import '../../../domain/entities/quality_score.dart';
 import '../../../domain/entities/restrictions.dart';
@@ -192,6 +193,7 @@ class ApiOffersDataSource {
     final discount = OfferSemantics.parseDiscount(
       j['discount_percentage'],
       evidence: '${j['title'] ?? ''} ${j['description'] ?? ''}',
+      qualifier: _str(j['discount_qualifier']),
     );
 
     CardEligibility? cardEligibility;
@@ -253,11 +255,24 @@ class ApiOffersDataSource {
         _parseDate(j['valid_to']) ?? ValidityPeriod.noExpirySentinel;
 
     final locations = _parseLocations(j['geo_locations'] as List<dynamic>?);
+    var installmentPlans = _parseInstallmentPlans(
+      j['installment_plans'] as List<dynamic>?,
+    );
+    if (installmentPlans.isEmpty) {
+      installmentPlans = _deriveInstallmentPlansFromText(
+        [_str(j['title']), description].whereType<String>().join(' '),
+      );
+    }
 
     final rulePassed = j['rule_passed'] as bool? ?? true;
 
     final bookingRequired = j['booking_required'] as bool?;
-    final terms = _str(j['terms']);
+    var terms = _str(j['terms']);
+    var merchantLocation = _str(j['merchant_location']);
+    if (_isPollutedLocationText(merchantLocation)) {
+      terms ??= merchantLocation;
+      merchantLocation = null;
+    }
     final restrictions =
         bookingRequired == null && terms == null
             ? null
@@ -299,15 +314,18 @@ class ApiOffersDataSource {
       bankName: _bankLabel(_str(j['bank']) ?? ''),
       bankCode: _str(j['bank'])?.toLowerCase(),
       sourceUrl: _str(j['source_url']),
-      generalTerms: terms == null ? const [] : [terms],
+      generalTerms: terms == null ? const [] : _splitTerms(terms),
       merchantName:
           _str(j['merchant_name'])?.isNotEmpty == true
               ? j['merchant_name'] as String
               : _str(j['title']) ?? '',
       canonicalMerchant: _str(j['canonical_merchant']),
       locationScope: _str(j['location_scope']),
-      merchantLocation: _str(j['merchant_location']),
-      terms: _str(j['terms']),
+      locationPrecision: _str(j['location_precision'])?.toUpperCase(),
+      sourceType: _str(j['source_type'])?.toUpperCase() ?? 'BANK',
+      merchantLocation: merchantLocation,
+      terms: terms,
+      installmentPlans: installmentPlans.isEmpty ? null : installmentPlans,
       distanceKm: _dbl(j['distance_km']),
       discount: discount,
       applicableCards: cards.toSet().toList(),
@@ -327,10 +345,19 @@ class ApiOffersDataSource {
       final lat = _dbl(item['lat'] ?? item['latitude']);
       final lng = _dbl(item['lng'] ?? item['lon'] ?? item['longitude']);
       if (lat == null || lng == null) continue;
+      final address =
+          _str(
+            item['address'] ??
+                item['formattedAddress'] ??
+                item['originalAddress'],
+          ) ??
+          '';
+      final name =
+          _str(item['name'] ?? item['branchName'] ?? item['city']) ?? address;
       result.add(
         Location(
-          name: _str(item['name'] ?? item['address']) ?? '',
-          address: _str(item['address']) ?? '',
+          name: name,
+          address: address,
           district: _str(item['district']) ?? '',
           city: _str(item['city']) ?? '',
           latitude: lat,
@@ -339,6 +366,92 @@ class ApiOffersDataSource {
       );
     }
     return result;
+  }
+
+  List<InstallmentPlan> _parseInstallmentPlans(List<dynamic>? raw) {
+    if (raw == null || raw.isEmpty) return const [];
+    final plans = <InstallmentPlan>[];
+    for (final item in raw) {
+      if (item is! Map<String, dynamic>) continue;
+      final months = (item['months'] as num?)?.toInt();
+      if (months == null || months <= 0) continue;
+      final rate = (item['interestRate'] as num?)?.toDouble() ?? 0;
+      final description =
+          _str(item['description']) ??
+          (rate == 0
+              ? '$months months 0% installments'
+              : '$months months at ${rate.toStringAsFixed(rate % 1 == 0 ? 0 : 1)}%');
+      plans.add(
+        InstallmentPlan(
+          months: months,
+          interestRate: rate,
+          description: description,
+        ),
+      );
+    }
+    return plans;
+  }
+
+  List<InstallmentPlan> _deriveInstallmentPlansFromText(String blob) {
+    if (blob.trim().isEmpty) return const [];
+    final zeroInterest =
+        RegExp(r'\b0\s*%').hasMatch(blob) ||
+        RegExp(r'\binterest[\s-]?free\b', caseSensitive: false).hasMatch(blob);
+    final months = <int>{};
+    final patterns = [
+      RegExp(r'\bup\s*to\s*0?(\d{1,2})\s*months?\b', caseSensitive: false),
+      RegExp(
+        r'\b0?(\d{1,2})\s*(?:&\s*|,\s*|/\s*|and\s+)?0?(\d{1,2})?\s*months?\b',
+        caseSensitive: false,
+      ),
+      RegExp(r'\b0?(\d{1,2})\s*[-\/]\s*0?(\d{1,2})\s*months?\b', caseSensitive: false),
+    ];
+    for (final re in patterns) {
+      for (final match in re.allMatches(blob)) {
+        for (var i = 1; i <= match.groupCount; i++) {
+          final raw = match.group(i);
+          if (raw == null) continue;
+          final n = int.tryParse(raw);
+          if (n != null && n >= 2 && n <= 60) months.add(n);
+        }
+      }
+    }
+    final sorted = months.toList()..sort();
+    return [
+      for (final m in sorted)
+        InstallmentPlan(
+          months: m,
+          interestRate: 0,
+          description:
+              zeroInterest
+                  ? '$m months 0% installments'
+                  : '$m months installments',
+        ),
+    ];
+  }
+
+  bool _isPollutedLocationText(String? value) {
+    if (value == null) return false;
+    final text = value.trim();
+    if (text.length < 100) return false;
+    return RegExp(
+      r'terms\s*(and|&)\s*conditions|installment\s+plan|promotional\s+period|card\s+member',
+      caseSensitive: false,
+    ).hasMatch(text);
+  }
+
+  List<String> _splitTerms(String terms) {
+    final cleaned = terms
+        .replaceFirst(RegExp(r'^[A-Z][A-Z\s/&.-]{8,80}:\s*'), '')
+        .trim();
+    final parts =
+        cleaned
+            .split(RegExp(r'(?<=\.)\s+(?=[A-Z])|(?=IMPORTANT)|\n+'))
+            .map((p) => p.trim())
+            .where((p) => p.isNotEmpty)
+            .toList();
+    if (parts.length <= 1) return [cleaned];
+    return parts;
   }
 
   String _bankLabel(String bank) =>

@@ -6,7 +6,6 @@ import '../../../core/constants/banks.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/semantics/offer_semantics.dart';
-import '../../../core/services/engagement_prompt_service.dart';
 import '../../../core/services/engagement_survey_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -16,7 +15,6 @@ import '../../../domain/entities/bank_offer.dart';
 import '../../../domain/entities/bank_summary.dart';
 import '../../../domain/repositories/user_repository.dart';
 import '../../common/widgets/brand_logo.dart';
-import '../../common/widgets/engagement_bottom_sheet.dart';
 import '../../common/widgets/home_banner_carousel.dart';
 import '../../common/widgets/skeletons.dart';
 import '../../common/widgets/offer_card.dart';
@@ -45,7 +43,6 @@ class _HomeView extends StatefulWidget {
 
 class _HomeViewState extends State<_HomeView> {
   bool _hasPreferences = false;
-  bool _promptChecked = false;
 
   @override
   void initState() {
@@ -66,22 +63,11 @@ class _HomeViewState extends State<_HomeView> {
               preferences.cardTypes.isNotEmpty ||
               preferences.cardNetworks.isNotEmpty,
     );
+    // Vote / engagement drawer is hosted in MainNavigationScreen (web parity).
+    // Home only keeps the local product survey when eligible.
     if (await survey.isEligible(savedCount: saved.length) && mounted) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _showSurvey());
-    } else {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowPrompt());
     }
-  }
-
-  Future<void> _maybeShowPrompt() async {
-    if (_promptChecked || !mounted) return;
-    _promptChecked = true;
-    try {
-      final prompt = await getIt<EngagementPromptService>().loadPromptIfDue();
-      if (prompt != null && mounted) {
-        await showEngagementBottomSheet(context, prompt: prompt);
-      }
-    } catch (_) {}
   }
 
   Future<void> _showSurvey() async {
@@ -151,7 +137,6 @@ class _HomeViewState extends State<_HomeView> {
                 ),
           ),
     );
-    if (mounted) await _maybeShowPrompt();
   }
 
   @override
