@@ -1,6 +1,67 @@
 import 'package:equatable/equatable.dart';
 
-/// Public seasonal / campaign banner from engagement API or Remote Config.
+/// Compact offer payload on FEATURED_OFFERS banners (snake_case from public API).
+class BannerFeaturedOffer extends Equatable {
+  const BannerFeaturedOffer({
+    required this.id,
+    required this.uniqueId,
+    required this.title,
+    required this.bank,
+    this.category,
+    this.merchantName,
+    this.merchantLogoUrl,
+    this.bankLogoUrl,
+    this.discountPercentage,
+    this.imageUrl,
+    this.validFrom,
+    this.validTo,
+    this.discountQualifier,
+  });
+
+  final String id;
+  final String uniqueId;
+  final String title;
+  final String bank;
+  final String? category;
+  final String? merchantName;
+  final String? merchantLogoUrl;
+  final String? bankLogoUrl;
+  final String? discountPercentage;
+  final String? imageUrl;
+  final String? validFrom;
+  final String? validTo;
+  final String? discountQualifier;
+
+  factory BannerFeaturedOffer.fromJson(Map<String, dynamic> json) =>
+      BannerFeaturedOffer(
+        id: json['id']?.toString() ?? '',
+        uniqueId: json['unique_id']?.toString() ?? json['id']?.toString() ?? '',
+        title: json['title']?.toString() ?? '',
+        bank: json['bank']?.toString() ?? '',
+        category: json['category']?.toString(),
+        merchantName: json['merchant_name']?.toString(),
+        merchantLogoUrl: json['merchant_logo_url']?.toString(),
+        bankLogoUrl: json['bank_logo_url']?.toString(),
+        discountPercentage: json['discount_percentage']?.toString(),
+        imageUrl: json['image_url']?.toString(),
+        validFrom: json['valid_from']?.toString(),
+        validTo: json['valid_to']?.toString(),
+        discountQualifier: json['discount_qualifier']?.toString(),
+      );
+
+  String get displayMerchant {
+    final m = merchantName?.trim();
+    if (m != null && m.isNotEmpty) return m;
+    final b = bank.trim();
+    if (b.isNotEmpty) return b;
+    return title;
+  }
+
+  @override
+  List<Object?> get props => [id, uniqueId, title, bank];
+}
+
+/// Public seasonal / campaign banner from engagement API.
 class ConsumerBanner extends Equatable {
   const ConsumerBanner({
     required this.id,
@@ -12,6 +73,11 @@ class ConsumerBanner extends Equatable {
     this.placement = 'homepage-hero',
     this.priority = 100,
     this.targetAudience,
+    this.bannerType = 'PROMOTIONAL',
+    this.badgeText,
+    this.featuredMode,
+    this.featuredLimit = 5,
+    this.offers = const [],
   });
 
   final String id;
@@ -23,21 +89,51 @@ class ConsumerBanner extends Equatable {
   final String placement;
   final int priority;
   final String? targetAudience;
+  final String bannerType;
+  final String? badgeText;
+  final String? featuredMode;
+  final int featuredLimit;
+  final List<BannerFeaturedOffer> offers;
 
-  factory ConsumerBanner.fromJson(Map<String, dynamic> json) => ConsumerBanner(
-    id: json['id'] as String? ?? '',
-    title: json['title'] as String? ?? '',
-    subtitle: json['subtitle'] as String?,
-    imageUrl: json['imageUrl'] as String?,
-    ctaText: json['ctaText'] as String?,
-    ctaUrl: json['ctaUrl'] as String?,
-    placement: json['placement'] as String? ?? 'homepage-hero',
-    priority: (json['priority'] as num?)?.toInt() ?? 100,
-    targetAudience: json['targetAudience'] as String?,
-  );
+  bool get isFeaturedOffers => bannerType == 'FEATURED_OFFERS';
+
+  factory ConsumerBanner.fromJson(Map<String, dynamic> json) {
+    final rawOffers = json['offers'] as List<dynamic>? ?? const [];
+    return ConsumerBanner(
+      id: json['id'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      subtitle: json['subtitle'] as String?,
+      imageUrl: json['imageUrl'] as String?,
+      ctaText: json['ctaText'] as String?,
+      ctaUrl: json['ctaUrl'] as String?,
+      placement: json['placement'] as String? ?? 'homepage-hero',
+      priority: (json['priority'] as num?)?.toInt() ?? 100,
+      targetAudience: json['targetAudience'] as String?,
+      bannerType: json['bannerType'] as String? ?? 'PROMOTIONAL',
+      badgeText: json['badgeText'] as String?,
+      featuredMode: json['featuredMode'] as String?,
+      featuredLimit: (json['featuredLimit'] as num?)?.toInt() ?? 5,
+      offers:
+          rawOffers
+              .whereType<Map<String, dynamic>>()
+              .map(BannerFeaturedOffer.fromJson)
+              .where((o) => o.id.isNotEmpty)
+              .toList(),
+    );
+  }
 
   @override
-  List<Object?> get props => [id, title, subtitle, imageUrl, placement, priority];
+  List<Object?> get props => [
+    id,
+    title,
+    subtitle,
+    imageUrl,
+    placement,
+    priority,
+    bannerType,
+    featuredMode,
+    offers,
+  ];
 }
 
 /// Public submit-offer / announcement prompt payload.

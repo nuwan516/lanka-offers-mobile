@@ -14,4 +14,6 @@ class StorageKeys {
   /// ISO timestamp until which the submit-offer sheet stays hidden.
   static const String submitOfferPromptCooldownUntil =
       'submit_offer_prompt_cooldown_until';
+  /// Local-first Deals Alerts inbox (JSON: version + items).
+  static const String localNotifications = 'lanka_offers_notifications_v1';
 }

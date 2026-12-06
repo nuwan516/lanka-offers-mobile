@@ -7,6 +7,7 @@ import '../../../core/di/injection.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/semantics/offer_semantics.dart';
 import '../../../core/services/engagement_survey_service.dart';
+import '../../../core/services/local_deals_alerts_store.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -44,11 +45,20 @@ class _HomeView extends StatefulWidget {
 
 class _HomeViewState extends State<_HomeView> {
   bool _hasPreferences = false;
+  int _unreadAlerts = 0;
 
   @override
   void initState() {
     super.initState();
+    _refreshUnread();
     _prepareLocalExperience();
+  }
+
+  Future<void> _refreshUnread() async {
+    final store = getIt<LocalDealsAlertsStore>();
+    await store.maintain();
+    if (!mounted) return;
+    setState(() => _unreadAlerts = store.unreadCount());
   }
 
   Future<void> _prepareLocalExperience() async {
@@ -445,9 +455,19 @@ class _Header extends StatelessWidget {
               ),
               IconButton(
                 tooltip: l10n.notifications,
-                onPressed: () => context.push('/notifications'),
-                icon: const Icon(Icons.notifications_outlined),
+                onPressed: () async {
+                  await context.push('/notifications');
+                  if (mounted) await _refreshUnread();
+                },
                 color: AppColors.brandRed,
+                icon: Badge(
+                  isLabelVisible: _unreadAlerts > 0,
+                  label: Text(
+                    _unreadAlerts > 9 ? '9+' : '$_unreadAlerts',
+                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800),
+                  ),
+                  child: const Icon(Icons.notifications_outlined),
+                ),
               ),
               Pressable(
                 onTap:

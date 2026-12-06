@@ -37,7 +37,12 @@ class EngagementDataSource {
           raw
               .whereType<Map<String, dynamic>>()
               .map(ConsumerBanner.fromJson)
-              .where((b) => b.id.isNotEmpty && b.title.isNotEmpty)
+              .where(
+                (b) =>
+                    b.id.isNotEmpty &&
+                    (b.title.isNotEmpty ||
+                        (b.isFeaturedOffers && b.offers.isNotEmpty)),
+              )
               .toList()
             ..sort((a, b) => a.priority.compareTo(b.priority));
       return items;

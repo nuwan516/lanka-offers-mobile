@@ -320,6 +320,8 @@ class ApiOffersDataSource {
               ? j['merchant_name'] as String
               : _str(j['title']) ?? '',
       canonicalMerchant: _str(j['canonical_merchant']),
+      merchantLogoUrl: _absoluteUrl(_str(j['merchant_logo_url'])),
+      bankLogoUrl: _absoluteUrl(_str(j['bank_logo_url'])),
       locationScope: _str(j['location_scope']),
       locationPrecision: _str(j['location_precision'])?.toUpperCase(),
       sourceType: _str(j['source_type'])?.toUpperCase() ?? 'BANK',
@@ -498,6 +500,12 @@ class ApiOffersDataSource {
     if (v == null) return null;
     final s = v.toString().trim();
     return s.isEmpty ? null : s;
+  }
+
+  String? _absoluteUrl(String? path) {
+    if (path == null || path.isEmpty) return null;
+    if (path.startsWith('http://') || path.startsWith('https://')) return path;
+    return Uri.parse(_base).resolve(path).toString();
   }
 
   double? _dbl(dynamic v) {

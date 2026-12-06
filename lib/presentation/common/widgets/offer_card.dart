@@ -8,9 +8,10 @@ import '../../../core/semantics/offer_semantics.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../domain/entities/bank_offer.dart';
+import '../../../core/services/local_deals_alerts_store.dart';
 import '../../../domain/repositories/user_repository.dart';
-import 'bank_badge.dart';
 import 'discount_badge.dart';
+import 'offer_entity_badge.dart';
 import 'offer_presentation.dart';
 import 'offer_image.dart';
 
@@ -48,9 +49,19 @@ class _OfferCardState extends State<OfferCard> {
   Future<void> _toggleSaved() async {
     HapticFeedback.selectionClick();
     final repository = getIt<UserRepository>();
-    _saved
-        ? await repository.unsaveOffer(widget.offer.uniqueId)
-        : await repository.saveOffer(widget.offer.uniqueId);
+    final offer = widget.offer;
+    if (_saved) {
+      await repository.unsaveOffer(offer.uniqueId);
+    } else {
+      await repository.saveOffer(offer.uniqueId);
+      final merchant =
+          offer.merchantName.isNotEmpty ? offer.merchantName : offer.title;
+      await getIt<LocalDealsAlertsStore>().createDealAlert(
+        offerId: offer.uniqueId,
+        title: 'Deal alert: $merchant',
+        message: 'Saved for later — ${offer.title}',
+      );
+    }
     if (mounted) setState(() => _saved = !_saved);
   }
 
@@ -134,8 +145,11 @@ class _OfferCardState extends State<OfferCard> {
                         Expanded(
                           child:
                               offer.bankName.isNotEmpty
-                                  ? BankBadge(
-                                    bankName: offer.bankCode ?? offer.bankName,
+                                  ? OfferEntityBadge(
+                                    bankName: offer.bankName,
+                                    bankCode: offer.bankCode,
+                                    merchantLogoUrl: offer.merchantLogoUrl,
+                                    bankLogoUrl: offer.bankLogoUrl,
                                   )
                                   : const SizedBox.shrink(),
                         ),
