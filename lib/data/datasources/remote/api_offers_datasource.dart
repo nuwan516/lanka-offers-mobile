@@ -434,7 +434,17 @@ class ApiOffersDataSource {
 
   bool _isPollutedLocationText(String? value) {
     if (value == null) return false;
-    final text = value.trim();
+    final text = value.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (text.isEmpty) return false;
+    if (RegExp(r'^Screenshot\b', caseSensitive: false).hasMatch(text)) {
+      return true;
+    }
+    if (RegExp(r'\bwww\.bing\.com\b', caseSensitive: false).hasMatch(text)) {
+      return true;
+    }
+    if (RegExp(r'^Image\s*\(\d+\)\s*$', caseSensitive: false).hasMatch(text)) {
+      return true;
+    }
     if (text.length < 100) return false;
     return RegExp(
       r'terms\s*(and|&)\s*conditions|installment\s+plan|promotional\s+period|card\s+member',
