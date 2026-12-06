@@ -11,6 +11,10 @@ class BankOffer extends BaseOffer {
   final List<String> generalTerms;
   final String merchantName;
   final String? canonicalMerchant;
+  /// Shop/brand logo from public API (nullable until linked).
+  final String? merchantLogoUrl;
+  /// Bank logo from public API (nullable).
+  final String? bankLogoUrl;
   final String? locationScope;
   /// API additive: BRANCH | AREA | ONLINE | NATIONWIDE when present.
   final String? locationPrecision;
@@ -46,6 +50,8 @@ class BankOffer extends BaseOffer {
     this.generalTerms = const [],
     required this.merchantName,
     this.canonicalMerchant,
+    this.merchantLogoUrl,
+    this.bankLogoUrl,
     this.locationScope,
     this.locationPrecision,
     this.sourceType,
@@ -108,6 +114,8 @@ class BankOffer extends BaseOffer {
     generalTerms,
     merchantName,
     canonicalMerchant,
+    merchantLogoUrl,
+    bankLogoUrl,
     locationScope,
     locationPrecision,
     sourceType,

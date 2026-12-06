@@ -11,6 +11,7 @@ import '../services/engagement_prompt_service.dart';
 import '../../data/datasources/remote/engagement_datasource.dart';
 import '../../data/datasources/remote/notifications_datasource.dart';
 import '../services/push_notification_service.dart';
+import '../services/local_deals_alerts_store.dart';
 import '../../domain/usecases/get_all_offers.dart';
 import '../../domain/usecases/get_banks.dart';
 import '../../domain/usecases/get_offers_by_type.dart';
@@ -47,6 +48,9 @@ Future<void> configureDependencies() async {
   );
   getIt.registerLazySingleton<NotificationsDataSource>(
     () => NotificationsDataSource(getIt<SharedPreferences>()),
+  );
+  getIt.registerLazySingleton<LocalDealsAlertsStore>(
+    () => LocalDealsAlertsStore(getIt<SharedPreferences>()),
   );
 
   // Repositories

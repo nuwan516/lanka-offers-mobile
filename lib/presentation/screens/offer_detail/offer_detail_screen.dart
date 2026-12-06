@@ -10,14 +10,15 @@ import '../../../core/di/injection.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/semantics/offer_semantics.dart';
 import '../../../core/services/engagement_survey_service.dart';
+import '../../../core/services/local_deals_alerts_store.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../domain/entities/bank_offer.dart';
 import '../../../domain/entities/location.dart';
 import '../../../domain/repositories/offer_repository.dart';
 import '../../../domain/repositories/user_repository.dart';
-import '../../common/widgets/bank_badge.dart';
 import '../../common/widgets/discount_badge.dart';
+import '../../common/widgets/offer_entity_badge.dart';
 import '../../common/widgets/offer_presentation.dart';
 import '../../common/widgets/offer_image.dart';
 import '../../common/widgets/state_views.dart';
@@ -159,6 +160,13 @@ class _OfferDetailScreenState extends State<OfferDetailScreen> {
       if (mounted) setState(() => _savedOfferIds.remove(offer.uniqueId));
     } else {
       await repo.saveOffer(offer.uniqueId);
+      final merchant =
+          offer.merchantName.isNotEmpty ? offer.merchantName : offer.title;
+      await getIt<LocalDealsAlertsStore>().createDealAlert(
+        offerId: offer.uniqueId,
+        title: 'Deal alert: $merchant',
+        message: 'Saved for later — ${offer.title}',
+      );
       if (mounted) setState(() => _savedOfferIds.add(offer.uniqueId));
     }
   }
@@ -317,7 +325,12 @@ class OfferDetailContent extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  BankBadge(bankName: offer.bankCode ?? offer.bankName),
+                  OfferEntityBadge(
+                    bankName: offer.bankName,
+                    bankCode: offer.bankCode,
+                    merchantLogoUrl: offer.merchantLogoUrl,
+                    bankLogoUrl: offer.bankLogoUrl,
+                  ),
                 ],
               ),
             ),

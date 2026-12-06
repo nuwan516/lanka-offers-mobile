@@ -4,7 +4,7 @@ Consumer Android and iOS app for discovering Sri Lankan credit and debit card of
 
 ## What this repository owns, and does not
 
-Owns: the consumer app, its local state (saved offers, card preferences, language), client-side card eligibility matching, and the nearby/map experience.
+Owns: the consumer app, its local state (saved offers, Deals Alerts inbox, card preferences, language), client-side card eligibility matching, and the nearby/map experience.
 
 Does not own: any database access or credentials, scraping, or admin/review/publishing. The app only reads the public API (`https://api.lanka-offers.me`).
 
@@ -12,7 +12,7 @@ Does not own: any database access or credentials, scraping, or admin/review/publ
 
 Four tabs (labels are asserted by `test/widget_test.dart`): **Home**, **Explore**, **Saved**, **Settings**. Search is reached from the search bars.
 
-- **Home**: search entry, nearby shortcut, the ten supported banks with live counts, category shortcuts, highest discounts, ending soon.
+- **Home**: hero carousel (`PROMOTIONAL` + `FEATURED_OFFERS` from `GET /api/banners/active`), search entry, nearby shortcut, banks with live counts, category shortcuts, highest discounts, ending soon. Deals Alerts bell with unread badge (local-first inbox).
 - **Explore**: three sections. *Browse* (all offers; scope Online/Island-wide, category, sort), *Nearby* (device location or a city; list or map; radius), *Banks* (all ten banks, honest zero-offer states).
 - **Offer detail**: swipe between offers from the list you came from. Shows the discount as the bank states it, validity, eligible cards, transaction limits, the bank's terms, where it applies, and a link to the original bank offer.
 - **Search**: debounced, with recent searches and an empty/error state.
@@ -24,14 +24,15 @@ lib/
 ├── core/
 │   ├── semantics/          # offer_semantics.dart: the single home of discount wording, Sri Lanka
 │   │                       #   expiry, terms quoting and area-level location rules
-│   ├── constants/banks.dart# the ten canonical banks (names and monograms, no logos)
+│   ├── constants/banks.dart# the ten canonical banks (names/monograms; logos from API when present)
+│   ├── services/local_deals_alerts_store.dart  # device-local notifications (cap 50, 30-day prune)
 │   ├── localization/       # en/si/ta strings; redesign_strings.dart for the redesigned screens
 │   ├── theme/              # colours, type, ThemeData (teal on warm neutrals; dark mode)
 │   └── di/ services/ utils/ extensions/ enums/
 ├── data/                   # ApiOffersDataSource (paged), repositories
 ├── domain/                 # entities, repository interfaces, use cases, CardMatchingService
 └── presentation/
-    ├── common/widgets/     # OfferCard, BankBadge, offer_presentation (localized text), skeletons, state views
+    ├── common/widgets/     # OfferCard, OfferEntityBadge (merchant>bank logo), HomeBannerCarousel, skeletons
     ├── routes/             # GoRouter; tab_navigation.dart lets Home open Explore on a bank/section
     └── screens/            # home, explore (cubits: browse, nearby, banks), search, offer_detail,
                             #   saved, profile, preferences, onboarding
