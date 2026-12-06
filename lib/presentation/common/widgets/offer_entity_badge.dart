@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import 'bank_badge.dart';
 
-/// Single badge: merchant logo preferred, then bank logo, then bank monogram.
+/// Single badge: merchant logo preferred, then bank logo / bundled mark.
 class OfferEntityBadge extends StatelessWidget {
   const OfferEntityBadge({
     super.key,
@@ -23,31 +23,59 @@ class OfferEntityBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final logo = merchantLogoUrl ?? bankLogoUrl;
-    if (logo == null || logo.isEmpty) {
-      return BankBadge(bankName: bankCode ?? bankName, compact: compact);
+    final code = bankCode ?? bankName;
+    final merchantOk = BankBadge.isUsableRemote(merchantLogoUrl);
+    final bankRemoteOk = BankBadge.isUsableRemote(bankLogoUrl);
+    final localBank = BankBadge.localAssetFor(code);
+
+    if (!merchantOk && !bankRemoteOk && localBank == null) {
+      return BankBadge(bankName: code, compact: compact);
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final size = compact ? 22.0 : 26.0;
-    return Container(
-      width: size,
-      height: size,
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.dSurface : Colors.white,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: isDark ? AppColors.dBorder : AppColors.lBorder,
+
+    Widget bankFallback() => BankBadge(
+          bankName: code,
+          logoUrl: bankLogoUrl,
+          compact: true,
+        );
+
+    Widget imageMark(String url, {required bool network}) {
+      return Container(
+        width: size,
+        height: size,
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.dSurface : Colors.white,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: isDark ? AppColors.dBorder : AppColors.lBorder,
+          ),
         ),
-      ),
-      child: CachedNetworkImage(
-        imageUrl: logo,
-        fit: BoxFit.contain,
-        errorWidget:
-            (_, __, ___) =>
-                BankBadge(bankName: bankCode ?? bankName, compact: true),
-      ),
-    );
+        child: network
+            ? CachedNetworkImage(
+                imageUrl: url,
+                fit: BoxFit.contain,
+                errorWidget: (_, __, ___) => bankFallback(),
+              )
+            : Image.asset(
+                url,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => bankFallback(),
+              ),
+      );
+    }
+
+    if (merchantOk) {
+      return imageMark(merchantLogoUrl!.trim(), network: true);
+    }
+    if (bankRemoteOk) {
+      return imageMark(bankLogoUrl!.trim(), network: true);
+    }
+    if (localBank != null) {
+      return imageMark(localBank, network: false);
+    }
+    return bankFallback();
   }
 }

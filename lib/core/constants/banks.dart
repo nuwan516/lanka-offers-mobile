@@ -1,8 +1,8 @@
 /// The ten bank integrations supported by the Lanka Offers ingestion engine.
 ///
 /// Offers carry the lowercase [code] (`hnb`); the public `/api/banks` directory
-/// supplies live counts. Names and monograms are text only: no bank logo
-/// assets are bundled because none are licensed for this app.
+/// supplies live counts. Bundled favicon marks live under `assets/banks/` and
+/// are used when the API has no usable `logo_url` (Clearbit hosts are dead).
 class CanonicalBank {
   final String code;
   final String name;
