@@ -169,7 +169,7 @@ class OfferSemantics {
       return const [];
     }
     final scope = offer.locationScope?.trim().toUpperCase();
-    if (scope == 'ONLINE' || scope == 'NATIONWIDE') {
+    if (scope != null && _unpinnableScopes.contains(scope)) {
       return const [];
     }
     final streetLevel =
