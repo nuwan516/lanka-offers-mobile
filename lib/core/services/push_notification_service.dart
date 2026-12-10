@@ -58,6 +58,16 @@ class PushNotificationService {
     }
 
     FirebaseMessaging.onMessage.listen(_showForeground);
+    FirebaseMessaging.instance.onTokenRefresh.listen((newToken) async {
+      if (newToken.isEmpty) return;
+      final prefs = await _userRepository.getPreferences();
+      if (!prefs.notificationsEnabled) return;
+      final topics = topicsFromPrefs(
+        banks: prefs.selectedBanks,
+        categories: prefs.preferredCategories,
+      );
+      await _notifications.registerDevice(token: newToken, topics: topics);
+    });
     _initialized = true;
 
     final prefs = await _userRepository.getPreferences();
