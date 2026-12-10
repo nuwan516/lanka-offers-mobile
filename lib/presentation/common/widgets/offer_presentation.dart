@@ -200,5 +200,24 @@ String? _shortMerchantPlace(String? merchantLocation) {
       ).hasMatch(cleaned)) {
     return null;
   }
+  // For a single street address like "No 49/16, Iceland Building, Galle Road, Colombo 03",
+  // show the locality/city segment on compact cards instead of the street number ("No 49/16").
+  final isStreetAddress =
+      RegExp(r'^(?:no\.?\s*\d|#\s*\d|\d+[a-z]?[\s/,-])', caseSensitive: false)
+          .hasMatch(cleaned) ||
+      RegExp(
+        r'\b(?:road|rd|street|st|avenue|ave|lane|ln|mawatha|building|plaza|floor|level|tower)\b',
+        caseSensitive: false,
+      ).hasMatch(cleaned);
+  if (isStreetAddress) {
+    final addrParts =
+        cleaned
+            .split(',')
+            .map((s) => s.trim())
+            .where((s) => s.isNotEmpty && !RegExp(r'^sri\s+lanka$', caseSensitive: false).hasMatch(s))
+            .toList();
+    if (addrParts.length > 1) return addrParts.last;
+    if (addrParts.isNotEmpty) return addrParts.first;
+  }
   return cleaned.split(RegExp(r'[,;\n|]')).first.trim();
 }
