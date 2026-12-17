@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 
-/// Lanka Offers brand palette — red primary, yellow accent, warm cream surface.
-/// Matches the consumer web redesign tokens.
+/// Lanka Offers brand palette — crimson primary, gold accent, warm cream surface.
+/// Matches the consumer web redesign tokens (#C8102E / #F5C518).
 abstract final class AppColors {
-  // Brand red
-  static const Color brandRed = Color(0xFFE53E3E);
-  static const Color brandRedDark = Color(0xFFDC2626);
-  static const Color brandRedLight = Color(0xFFF87171);
-  static const Color brandRedSoft = Color(0xFFFEE2E2);
+  // Brand crimson
+  static const Color brandRed = Color(0xFFC8102E);
+  static const Color brandRedDark = Color(0xFF9F0C24);
+  static const Color brandRedLight = Color(0xFFF06A76);
+  static const Color brandRedSoft = Color(0xFFFFE4E8);
 
-  // Accent yellow (discount badges, highlights)
-  static const Color brandYellow = Color(0xFFFBBF24);
-  static const Color brandYellowDark = Color(0xFFD97706);
-  static const Color brandYellowSoft = Color(0xFFFEF3C7);
-  static const Color onYellow = Color(0xFF1C1917);
+  // Accent gold (discount badges, highlights)
+  static const Color brandYellow = Color(0xFFF5C518);
+  static const Color brandYellowDark = Color(0xFFC9970D);
+  static const Color brandYellowSoft = Color(0xFFFFF4C2);
+  static const Color onYellow = Color(0xFF3B1D0F);
 
   // Primary action
   static const Color accent = brandRed;
@@ -112,6 +112,20 @@ abstract final class AppColors {
   );
   static const LinearGradient accentGradient = LinearGradient(
     colors: [accent, accentPressed],
+  );
+
+  /// Full-width hero sweep shared with the web homepage banner.
+  static const LinearGradient heroWarmGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFC8102E), Color(0xFFEA580C), Color(0xFFF59E0B)],
+  );
+
+  /// Gold badge fill with depth, used by discount badges and banner chips.
+  static const LinearGradient goldBadgeGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [brandYellow, Color(0xFFEAB308)],
   );
 
   static List<BoxShadow> cardShadow = [

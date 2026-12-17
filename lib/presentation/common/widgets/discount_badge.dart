@@ -35,8 +35,8 @@ class DiscountBadge extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: padH, vertical: padV),
       decoration: BoxDecoration(
-        color: AppColors.brandYellow,
-        borderRadius: BorderRadius.circular(Radii.sm),
+        gradient: AppColors.goldBadgeGradient,
+        borderRadius: BorderRadius.circular(Radii.pill),
         boxShadow: AppColors.yellowGlowShadow,
       ),
       child: Text(

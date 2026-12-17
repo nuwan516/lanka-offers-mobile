@@ -11,6 +11,7 @@ class LocalNotification extends Equatable {
     required this.type,
     required this.title,
     required this.message,
+    this.imageUrl,
     this.offerId,
     this.href,
     required this.createdAt,
@@ -23,6 +24,7 @@ class LocalNotification extends Equatable {
   final LocalNotificationType type;
   final String title;
   final String message;
+  final String? imageUrl;
   final String? offerId;
   final String? href;
   final DateTime createdAt;
@@ -35,6 +37,7 @@ class LocalNotification extends Equatable {
     bool? dismissed,
     String? title,
     String? message,
+    String? imageUrl,
     DateTime? createdAt,
   }) {
     return LocalNotification(
@@ -42,6 +45,7 @@ class LocalNotification extends Equatable {
       type: type,
       title: title ?? this.title,
       message: message ?? this.message,
+      imageUrl: imageUrl ?? this.imageUrl,
       offerId: offerId,
       href: href,
       createdAt: createdAt ?? this.createdAt,
@@ -57,6 +61,7 @@ class LocalNotification extends Equatable {
       type: _typeFrom(json['type']?.toString()),
       title: json['title']?.toString() ?? '',
       message: json['message']?.toString() ?? json['body']?.toString() ?? '',
+      imageUrl: json['imageUrl']?.toString(),
       offerId: json['offerId']?.toString(),
       href: json['href']?.toString(),
       createdAt:
@@ -76,6 +81,7 @@ class LocalNotification extends Equatable {
     'type': _typeTo(type),
     'title': title,
     'message': message,
+    'imageUrl': imageUrl,
     'offerId': offerId,
     'href': href,
     'createdAt': createdAt.toIso8601String(),

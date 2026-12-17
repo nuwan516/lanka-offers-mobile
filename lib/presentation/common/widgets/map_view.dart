@@ -127,6 +127,7 @@ class _MapViewState extends State<MapView> {
                 color: AppColors.primary,
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white, width: 3),
+                boxShadow: AppColors.redGlowShadow,
               ),
               child: const Icon(Icons.place, color: Colors.white, size: 20),
             ),

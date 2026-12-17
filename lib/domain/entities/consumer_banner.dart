@@ -77,6 +77,8 @@ class ConsumerBanner extends Equatable {
     this.badgeText,
     this.featuredMode,
     this.featuredLimit = 5,
+    this.backgroundColor,
+    this.textColor,
     this.offers = const [],
   });
 
@@ -93,9 +95,12 @@ class ConsumerBanner extends Equatable {
   final String? badgeText;
   final String? featuredMode;
   final int featuredLimit;
+  final String? backgroundColor;
+  final String? textColor;
   final List<BannerFeaturedOffer> offers;
 
   bool get isFeaturedOffers => bannerType == 'FEATURED_OFFERS';
+  bool get isMixed => bannerType == 'MIXED';
 
   factory ConsumerBanner.fromJson(Map<String, dynamic> json) {
     final rawOffers = json['offers'] as List<dynamic>? ?? const [];
@@ -113,6 +118,8 @@ class ConsumerBanner extends Equatable {
       badgeText: json['badgeText'] as String?,
       featuredMode: json['featuredMode'] as String?,
       featuredLimit: (json['featuredLimit'] as num?)?.toInt() ?? 5,
+      backgroundColor: json['backgroundColor'] as String?,
+      textColor: json['textColor'] as String?,
       offers:
           rawOffers
               .whereType<Map<String, dynamic>>()
@@ -132,6 +139,8 @@ class ConsumerBanner extends Equatable {
     priority,
     bannerType,
     featuredMode,
+    backgroundColor,
+    textColor,
     offers,
   ];
 }

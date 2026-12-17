@@ -68,15 +68,24 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       body: EngagementHost(child: _screens[_currentIndex]),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
+          color: isDark ? AppColors.dSurface : AppColors.lSurface,
           border: Border(
             top: BorderSide(
               color: isDark ? AppColors.dBorder : AppColors.lBorder,
               width: 0.8,
             ),
           ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.06),
+              blurRadius: 18,
+              offset: const Offset(0, -6),
+            ),
+          ],
         ),
         child: NavigationBar(
           height: 68,
+          backgroundColor: Colors.transparent,
           selectedIndex: _currentIndex,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           onDestinationSelected: _onSelectTab,

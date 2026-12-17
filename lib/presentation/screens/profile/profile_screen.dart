@@ -218,6 +218,7 @@ class ProfileScreen extends StatelessWidget {
               _SettingTile(
                 icon: Icons.info_outline_rounded,
                 title: l10n.text('aboutLankaOffers'),
+                onTap: () => context.push('/about'),
               ),
             ],
           ),

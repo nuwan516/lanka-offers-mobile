@@ -223,6 +223,9 @@ abstract final class AppTheme {
         indicatorColor: AppColors.brandRedSoft.withValues(
           alpha: isDark ? 0.35 : 1,
         ),
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.pill),
+        ),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
             fontSize: 12,

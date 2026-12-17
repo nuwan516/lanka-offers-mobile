@@ -38,6 +38,7 @@ class OfferCard extends StatefulWidget {
 
 class _OfferCardState extends State<OfferCard> {
   bool _saved = false;
+  bool _pressed = false;
 
   @override
   void initState() {
@@ -139,12 +140,19 @@ class _OfferCardState extends State<OfferCard> {
             border: Border.all(color: cardBorder, width: 1.0),
             boxShadow: isDark ? null : AppColors.cardShadow,
           ),
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(Radii.lg),
-            child: InkWell(
+          child: AnimatedScale(
+            scale: _pressed ? 0.985 : 1.0,
+            duration: const Duration(milliseconds: 120),
+            curve: Curves.easeOut,
+            child: Material(
+              color: Colors.transparent,
               borderRadius: BorderRadius.circular(Radii.lg),
-              onTap: _open,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(Radii.lg),
+                onTapDown: (_) => setState(() => _pressed = true),
+                onTapUp: (_) => setState(() => _pressed = false),
+                onTapCancel: () => setState(() => _pressed = false),
+                onTap: _open,
               child: Padding(
                 padding: EdgeInsets.all(pad),
                 child: Column(
@@ -261,6 +269,7 @@ class _OfferCardState extends State<OfferCard> {
               ),
             ),
           ),
+        ),
         ),
       ),
     );

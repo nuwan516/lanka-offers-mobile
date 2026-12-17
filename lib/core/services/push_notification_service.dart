@@ -7,6 +7,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../../data/datasources/remote/notifications_datasource.dart';
 import '../../domain/repositories/user_repository.dart';
+import '../../presentation/routes/app_router.dart';
 import '../constants/banks.dart';
 
 @pragma('vm:entry-point')
@@ -41,6 +42,9 @@ class PushNotificationService {
     const iosInit = DarwinInitializationSettings();
     await _local.initialize(
       const InitializationSettings(android: androidInit, iOS: iosInit),
+      onDidReceiveNotificationResponse: (resp) {
+        _handleDeepLink(resp.payload);
+      },
     );
 
     if (Platform.isAndroid) {
@@ -48,7 +52,7 @@ class PushNotificationService {
         'lanka_offers_default',
         'Lanka Offers',
         description: 'Offer alerts and announcements',
-        importance: Importance.defaultImportance,
+        importance: Importance.high,
       );
       await _local
           .resolvePlatformSpecificImplementation<
@@ -58,6 +62,15 @@ class PushNotificationService {
     }
 
     FirebaseMessaging.onMessage.listen(_showForeground);
+    FirebaseMessaging.onMessageOpenedApp.listen((message) {
+      _handleDeepLink(message.data['deepLink']?.toString());
+    });
+    final initial = await FirebaseMessaging.instance.getInitialMessage();
+    if (initial != null) {
+      Future<void>.delayed(const Duration(milliseconds: 600), () {
+        _handleDeepLink(initial.data['deepLink']?.toString());
+      });
+    }
     FirebaseMessaging.instance.onTokenRefresh.listen((newToken) async {
       if (newToken.isEmpty) return;
       final prefs = await _userRepository.getPreferences();
@@ -136,6 +149,23 @@ class PushNotificationService {
     await _notifications.registerDevice(token: token, topics: topics);
   }
 
+  void _handleDeepLink(String? rawLink) {
+    final link = rawLink?.trim();
+    if (link == null || link.isEmpty) return;
+    final offerMatch = RegExp(
+      r'^/offers?/([^/?#]+)',
+      caseSensitive: false,
+    ).firstMatch(link);
+    if (offerMatch != null) {
+      final id = offerMatch.group(1)!;
+      goRouter.push('/offer/$id');
+      return;
+    }
+    if (link.startsWith('/')) {
+      goRouter.go(link);
+    }
+  }
+
   Future<void> _showForeground(RemoteMessage message) async {
     final notification = message.notification;
     if (notification == null) return;
@@ -147,8 +177,8 @@ class PushNotificationService {
         android: AndroidNotificationDetails(
           'lanka_offers_default',
           'Lanka Offers',
-          importance: Importance.defaultImportance,
-          priority: Priority.defaultPriority,
+          importance: Importance.high,
+          priority: Priority.high,
         ),
         iOS: DarwinNotificationDetails(),
       ),

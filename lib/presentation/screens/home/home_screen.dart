@@ -17,6 +17,7 @@ import '../../../domain/entities/bank_summary.dart';
 import '../../../domain/repositories/user_repository.dart';
 import '../../common/widgets/bank_badge.dart';
 import '../../common/widgets/brand_logo.dart';
+import '../../common/widgets/category_badge.dart';
 import '../../common/widgets/home_banner_carousel.dart';
 import '../../common/widgets/seasonal_overlay.dart';
 import '../../common/widgets/skeletons.dart';
@@ -176,6 +177,8 @@ class _HomeViewState extends State<_HomeView> {
                         child: _Header(
                           isDark: isDark,
                           l10n: l10n,
+                          unreadAlerts: _unreadAlerts,
+                          onNotificationsClosed: _refreshUnread,
                           totalOffers:
                               state is HomeLoaded
                                   ? state.allOffers.length
@@ -308,30 +311,29 @@ class _HomeViewState extends State<_HomeView> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 SizedBox(
-                  height: 38,
+                  height: 82,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     itemCount: categories.length + 1,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    separatorBuilder: (_, __) => const SizedBox(width: 10),
                     itemBuilder: (context, i) {
                       if (i == 0) {
-                        return ActionChip(
-                          avatar: const Icon(Icons.apps_rounded, size: 16),
-                          label: Text(l10n.text('allOffers')),
-                          onPressed:
+                        return CategoryBadgeTile(
+                          label: l10n.text('allOffers'),
+                          isAll: true,
+                          onTap:
                               () => TabNavigation.openExplore(
                                 const ExploreRequest(),
                               ),
                         );
                       }
                       final c = categories[i - 1];
-                      return ActionChip(
-                        avatar: Icon(c.icon, size: 16),
-                        label: Text(c.name),
-                        onPressed:
+                      return CategoryBadgeTile(
+                        label: c.name,
+                        onTap:
                             () => TabNavigation.openExplore(
                               ExploreRequest(category: c.name),
                             ),
@@ -404,10 +406,18 @@ class _HomeViewState extends State<_HomeView> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.isDark, required this.l10n, this.totalOffers});
+  const _Header({
+    required this.isDark,
+    required this.l10n,
+    required this.unreadAlerts,
+    required this.onNotificationsClosed,
+    this.totalOffers,
+  });
 
   final bool isDark;
   final AppLocalizations l10n;
+  final int unreadAlerts;
+  final Future<void> Function() onNotificationsClosed;
   final int? totalOffers;
 
   @override
@@ -458,13 +468,13 @@ class _Header extends StatelessWidget {
                 tooltip: l10n.notifications,
                 onPressed: () async {
                   await context.push('/notifications');
-                  if (mounted) await _refreshUnread();
+                  await onNotificationsClosed();
                 },
                 color: AppColors.brandRed,
                 icon: Badge(
-                  isLabelVisible: _unreadAlerts > 0,
+                  isLabelVisible: unreadAlerts > 0,
                   label: Text(
-                    _unreadAlerts > 9 ? '9+' : '$_unreadAlerts',
+                    unreadAlerts > 9 ? '9+' : '$unreadAlerts',
                     style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800),
                   ),
                   child: const Icon(Icons.notifications_outlined),

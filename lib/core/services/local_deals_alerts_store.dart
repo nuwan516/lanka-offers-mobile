@@ -154,6 +154,7 @@ class LocalDealsAlertsStore {
         String id,
         String title,
         String body,
+        String? imageUrl,
         String? deepLink,
         DateTime? sentAt,
       })
@@ -165,14 +166,39 @@ class LocalDealsAlertsStore {
     final byId = {for (final n in all) n.id: n};
     var changed = false;
     for (final r in remote) {
-      if (byId.containsKey(r.id)) continue;
+      final existing = byId[r.id];
+      if (existing != null) {
+        if ((existing.imageUrl == null || existing.imageUrl!.isEmpty) &&
+            r.imageUrl != null &&
+            r.imageUrl!.isNotEmpty) {
+          final idx = all.indexWhere((n) => n.id == r.id);
+          if (idx >= 0) {
+            all[idx] = existing.copyWith(imageUrl: r.imageUrl);
+            changed = true;
+          }
+        }
+        continue;
+      }
+      final offerMatch =
+          r.deepLink != null
+              ? RegExp(r'^/offers?/([^/?#]+)', caseSensitive: false)
+                  .firstMatch(r.deepLink!.trim())
+              : null;
+      final offerId = offerMatch?.group(1);
+      final normalizedHref =
+          offerId != null ? '/offer/$offerId' : r.deepLink?.trim();
+
       final item = LocalNotification(
         id: r.id,
-        type: LocalNotificationType.system,
+        type:
+            offerId != null
+                ? LocalNotificationType.dealAlert
+                : LocalNotificationType.system,
         title: r.title,
         message: r.body,
-        offerId: null,
-        href: r.deepLink,
+        imageUrl: r.imageUrl,
+        offerId: offerId,
+        href: normalizedHref,
         createdAt: r.sentAt?.toUtc() ?? DateTime.now().toUtc(),
         read: false,
         dismissed: false,

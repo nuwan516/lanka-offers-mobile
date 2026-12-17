@@ -24,10 +24,17 @@ class EngagementDataSource {
 
   Future<List<ConsumerBanner>> fetchBanners({
     String placement = 'homepage-hero',
+    double? lat,
+    double? lng,
   }) async {
     try {
+      final params = <String, String>{'placement': placement};
+      if (lat != null && lng != null) {
+        params['lat'] = lat.toString();
+        params['lng'] = lng.toString();
+      }
       final uri = Uri.parse('$_base/api/banners/active').replace(
-        queryParameters: {'placement': placement},
+        queryParameters: params,
       );
       final response = await http.get(uri).timeout(const Duration(seconds: 8));
       if (response.statusCode != 200) return const [];
@@ -41,7 +48,7 @@ class EngagementDataSource {
                 (b) =>
                     b.id.isNotEmpty &&
                     (b.title.isNotEmpty ||
-                        (b.isFeaturedOffers && b.offers.isNotEmpty)),
+                        ((b.isFeaturedOffers || b.isMixed) && b.offers.isNotEmpty)),
               )
               .toList()
             ..sort((a, b) => a.priority.compareTo(b.priority));

@@ -10,7 +10,22 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../domain/entities/consumer_banner.dart';
 
-const int _maxHeroSlides = 5;
+const int _maxHeroSlides = 6;
+
+Color? _parseHexColor(String? raw) {
+  if (raw == null) return null;
+  final s = raw.trim().replaceFirst('#', '');
+  if (s.length == 3) {
+    final expanded = '${s[0]}${s[0]}${s[1]}${s[1]}${s[2]}${s[2]}';
+    final value = int.tryParse(expanded, radix: 16);
+    return value != null ? Color(0xFF000000 | value) : null;
+  }
+  if (s.length == 6) {
+    final value = int.tryParse(s, radix: 16);
+    return value != null ? Color(0xFF000000 | value) : null;
+  }
+  return null;
+}
 
 sealed class _HeroSlide {
   const _HeroSlide();
@@ -31,7 +46,13 @@ List<_HeroSlide> _buildHeroSlides(List<ConsumerBanner> banners) {
   final slides = <_HeroSlide>[];
   for (final banner in banners) {
     if (slides.length >= _maxHeroSlides) break;
-    if (banner.isFeaturedOffers) {
+    if (banner.isMixed) {
+      slides.add(_PromoSlide(banner));
+      for (final offer in banner.offers) {
+        if (slides.length >= _maxHeroSlides) break;
+        slides.add(_FeaturedSlide(banner, offer));
+      }
+    } else if (banner.isFeaturedOffers) {
       for (final offer in banner.offers) {
         if (slides.length >= _maxHeroSlides) break;
         slides.add(_FeaturedSlide(banner, offer));
@@ -43,7 +64,7 @@ List<_HeroSlide> _buildHeroSlides(List<ConsumerBanner> banners) {
   return slides;
 }
 
-/// API-driven homepage hero. Expands FEATURED_OFFERS into per-offer slides.
+/// API-driven homepage hero. Expands FEATURED_OFFERS and MIXED into per-offer slides.
 class HomeBannerCarousel extends StatefulWidget {
   const HomeBannerCarousel({super.key, required this.banners});
 
@@ -126,7 +147,7 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
       child: Column(
         children: [
           SizedBox(
-            height: 156,
+            height: 188,
             child: PageView.builder(
               controller: _controller,
               itemCount: _slides.length,
@@ -153,8 +174,9 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 for (var i = 0; i < _slides.length; i++)
-                  Container(
-                    width: i == _page ? 16 : 6,
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    width: i == _page ? 18 : 6,
                     height: 6,
                     margin: const EdgeInsets.symmetric(horizontal: 3),
                     decoration: BoxDecoration(
@@ -188,6 +210,9 @@ class _PromoCard extends StatelessWidget {
         banner.badgeText?.isNotEmpty == true
             ? banner.badgeText!
             : (banner.ctaText?.isNotEmpty == true ? banner.ctaText! : 'Featured');
+    final hasImage = banner.imageUrl != null && banner.imageUrl!.isNotEmpty;
+    final customBg = _parseHexColor(banner.backgroundColor);
+    final textColor = _parseHexColor(banner.textColor) ?? Colors.white;
 
     return Pressable(
       onTap: onTap,
@@ -195,33 +220,37 @@ class _PromoCard extends StatelessWidget {
         margin: const EdgeInsets.only(right: 2),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(Radii.lg),
-          gradient: AppColors.primaryGradient,
+          color: customBg,
+          gradient: customBg == null ? AppColors.heroWarmGradient : null,
           boxShadow: AppColors.redGlowShadow,
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (banner.imageUrl != null && banner.imageUrl!.isNotEmpty)
+            const _AtmosphereGlow(),
+            if (hasImage) ...[
               CachedNetworkImage(
                 imageUrl: banner.imageUrl!,
                 fit: BoxFit.cover,
                 errorWidget: (_, __, ___) => const SizedBox.shrink(),
               ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  colors: [
-                    AppColors.brandRed.withValues(alpha: 0.92),
-                    AppColors.brandRedDark.withValues(alpha: 0.55),
-                  ],
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.78),
+                      Colors.black.withValues(alpha: 0.45),
+                      Colors.black.withValues(alpha: 0.18),
+                    ],
+                  ),
                 ),
               ),
-            ),
+            ],
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -231,22 +260,22 @@ class _PromoCard extends StatelessWidget {
                     banner.title.isNotEmpty ? banner.title : 'Lanka Offers',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: textColor,
                       fontWeight: FontWeight.w800,
-                      fontSize: 18,
-                      height: 1.2,
+                      fontSize: 20,
+                      height: 1.18,
                     ),
                   ),
                   if (banner.subtitle != null && banner.subtitle!.isNotEmpty) ...[
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 5),
                     Text(
                       banner.subtitle!,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.9),
-                        fontSize: 13,
+                        color: textColor.withValues(alpha: 0.9),
+                        fontSize: 13.5,
                         height: 1.3,
                       ),
                     ),
@@ -287,6 +316,8 @@ class _FeaturedCard extends StatelessWidget {
     final logo = offer.merchantLogoUrl ?? offer.bankLogoUrl;
     final title =
         offer.title.trim().isNotEmpty ? offer.title.trim() : banner.title;
+    final customBg = _parseHexColor(banner.backgroundColor);
+    final textColor = _parseHexColor(banner.textColor) ?? Colors.white;
 
     return Pressable(
       onTap: onTap,
@@ -294,33 +325,36 @@ class _FeaturedCard extends StatelessWidget {
         margin: const EdgeInsets.only(right: 2),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(Radii.lg),
-          gradient: AppColors.primaryGradient,
+          color: customBg,
+          gradient: customBg == null ? AppColors.heroWarmGradient : null,
           boxShadow: AppColors.redGlowShadow,
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (image != null && image.isNotEmpty)
+            const _AtmosphereGlow(),
+            if (image != null && image.isNotEmpty) ...[
               CachedNetworkImage(
                 imageUrl: image,
                 fit: BoxFit.cover,
                 errorWidget: (_, __, ___) => const SizedBox.shrink(),
               ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  colors: [
-                    AppColors.brandRed.withValues(alpha: 0.92),
-                    AppColors.brandRedDark.withValues(alpha: 0.6),
-                  ],
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [
+                      (customBg ?? AppColors.brandRed).withValues(alpha: 0.9),
+                      (customBg ?? AppColors.brandRedDark).withValues(alpha: 0.6),
+                    ],
+                  ),
                 ),
               ),
-            ),
+            ],
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(18),
               child: Row(
                 children: [
                   Expanded(
@@ -338,10 +372,10 @@ class _FeaturedCard extends StatelessWidget {
                           offer.displayMerchant,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: textColor,
                             fontWeight: FontWeight.w800,
-                            fontSize: 17,
+                            fontSize: 18,
                             height: 1.2,
                           ),
                         ),
@@ -351,15 +385,15 @@ class _FeaturedCard extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.92),
-                            fontSize: 13,
+                            color: textColor.withValues(alpha: 0.92),
+                            fontSize: 13.5,
                             height: 1.3,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   _FeaturedVisual(imageUrl: image, logoUrl: logo, badge: badge),
                 ],
               ),
@@ -386,10 +420,10 @@ class _FeaturedVisual extends StatelessWidget {
   Widget build(BuildContext context) {
     if (imageUrl != null && imageUrl!.isNotEmpty) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         child: SizedBox(
-          width: 72,
-          height: 72,
+          width: 78,
+          height: 78,
           child: CachedNetworkImage(
             imageUrl: imageUrl!,
             fit: BoxFit.cover,
@@ -400,12 +434,12 @@ class _FeaturedVisual extends StatelessWidget {
     }
     if (logoUrl != null && logoUrl!.isNotEmpty) {
       return Container(
-        width: 72,
-        height: 72,
+        width: 78,
+        height: 78,
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: Colors.black.withValues(alpha: 0.22),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(color: Colors.white24),
         ),
         child: CachedNetworkImage(
@@ -426,12 +460,14 @@ class _BadgeCircle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 72,
-      height: 72,
+      width: 76,
+      height: 76,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        color: AppColors.brandYellow,
+      decoration: BoxDecoration(
+        gradient: AppColors.goldBadgeGradient,
         shape: BoxShape.circle,
+        border: Border.all(color: Colors.white.withValues(alpha: 0.55), width: 3),
+        boxShadow: AppColors.yellowGlowShadow,
       ),
       child: Padding(
         padding: const EdgeInsets.all(8),
@@ -441,7 +477,7 @@ class _BadgeCircle extends StatelessWidget {
           maxLines: 3,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            fontSize: 11,
+            fontSize: 11.5,
             fontWeight: FontWeight.w900,
             color: AppColors.onYellow,
             height: 1.15,
@@ -459,10 +495,11 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.brandYellow,
-        borderRadius: BorderRadius.circular(Radii.sm),
+        gradient: AppColors.goldBadgeGradient,
+        borderRadius: BorderRadius.circular(Radii.pill),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
       ),
       child: Text(
         label,
@@ -474,6 +511,45 @@ class _Chip extends StatelessWidget {
           color: AppColors.onYellow,
         ),
       ),
+    );
+  }
+}
+
+/// Soft radial glows that give the hero banner depth, matching the web
+/// BannerAtmosphere treatment.
+class _AtmosphereGlow extends StatelessWidget {
+  const _AtmosphereGlow();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Stack(
+      children: [
+        Positioned(
+          top: -70,
+          right: -30,
+          child: _GlowBlob(color: Color(0x44FCD34D), size: 190),
+        ),
+        Positioned(
+          bottom: -80,
+          left: -40,
+          child: _GlowBlob(color: Color(0x4488001F), size: 210),
+        ),
+      ],
+    );
+  }
+}
+
+class _GlowBlob extends StatelessWidget {
+  const _GlowBlob({required this.color, required this.size});
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: color),
     );
   }
 }
