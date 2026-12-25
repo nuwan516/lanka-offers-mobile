@@ -136,7 +136,7 @@ class _OfferCardState extends State<OfferCard> {
           margin: EdgeInsets.only(bottom: widget.compact ? 8 : 12),
           decoration: BoxDecoration(
             color: isDark ? AppColors.dSurface : AppColors.lSurface,
-            borderRadius: BorderRadius.circular(Radii.lg),
+            borderRadius: BorderRadius.circular(Radii.xl),
             border: Border.all(color: cardBorder, width: 1.0),
             boxShadow: isDark ? null : AppColors.cardShadow,
           ),
@@ -146,9 +146,9 @@ class _OfferCardState extends State<OfferCard> {
             curve: Curves.easeOut,
             child: Material(
               color: Colors.transparent,
-              borderRadius: BorderRadius.circular(Radii.lg),
+              borderRadius: BorderRadius.circular(Radii.xl),
               child: InkWell(
-                borderRadius: BorderRadius.circular(Radii.lg),
+                borderRadius: BorderRadius.circular(Radii.xl),
                 onTapDown: (_) => setState(() => _pressed = true),
                 onTapUp: (_) => setState(() => _pressed = false),
                 onTapCancel: () => setState(() => _pressed = false),
@@ -162,7 +162,7 @@ class _OfferCardState extends State<OfferCard> {
                     // card: warm scrim for legibility, save button floating
                     // top-right, badge pill bottom-left.
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(Radii.md),
+                      borderRadius: BorderRadius.circular(Radii.lg),
                       child: Stack(
                         children: [
                           OfferImage(
