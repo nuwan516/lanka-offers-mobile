@@ -32,12 +32,27 @@ class DiscountBadge extends StatelessWidget {
     final padV = compact ? 3.0 : (large ? 8.0 : 5.0);
     final fontSize = compact ? 12.0 : (large ? 22.0 : 14.0);
 
+    // The large detail-page seal gets a soft static gold halo (mirrors the
+    // web `.badge-glow`); card badges keep the light glow.
+    final glow =
+        large
+            ? [
+              BoxShadow(
+                color: AppColors.brandYellow.withValues(alpha: 0.42),
+                blurRadius: 26,
+                spreadRadius: -10,
+                offset: const Offset(0, 12),
+              ),
+              ...AppColors.elevatedShadow,
+            ]
+            : AppColors.yellowGlowShadow;
+
     return Container(
       padding: EdgeInsets.symmetric(horizontal: padH, vertical: padV),
       decoration: BoxDecoration(
         gradient: AppColors.goldBadgeGradient,
         borderRadius: BorderRadius.circular(Radii.pill),
-        boxShadow: AppColors.yellowGlowShadow,
+        boxShadow: glow,
       ),
       child: Text(
         text,

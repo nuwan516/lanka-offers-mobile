@@ -158,41 +158,65 @@ class _OfferCardState extends State<OfferCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    OfferImage(
-                      imageUrl: offer.featuredImage ?? offer.images.firstOrNull,
-                      semanticLabel: '$merchant promotion image',
+                    // Media zone with the same overlay language as the web
+                    // card: warm scrim for legibility, save button floating
+                    // top-right, badge pill bottom-left.
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(Radii.md),
+                      child: Stack(
+                        children: [
+                          OfferImage(
+                            imageUrl:
+                                offer.featuredImage ?? offer.images.firstOrNull,
+                            semanticLabel: '$merchant promotion image',
+                            label: merchant,
+                          ),
+                          // Warm scrim so the floating controls stay legible
+                          // over bright promotional images.
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            height: 48,
+                            child: IgnorePointer(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Colors.black.withValues(alpha: 0.30),
+                                      Colors.black.withValues(alpha: 0.0),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: _SaveButton(
+                              saved: _saved,
+                              savedLabel: l10n.offerUnsaved,
+                              unsavedLabel: l10n.saveOffer,
+                              onPressed: _toggleSaved,
+                              color: _saved ? AppColors.brandRed : secondary,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child:
-                              offer.bankName.isNotEmpty
-                                  ? OfferEntityBadge(
-                                    bankName: offer.bankName,
-                                    bankCode: offer.bankCode,
-                                    merchantLogoUrl: offer.merchantLogoUrl,
-                                    bankLogoUrl: offer.bankLogoUrl,
-                                  )
-                                  : const SizedBox.shrink(),
-                        ),
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          constraints: const BoxConstraints(
-                            minWidth: 40,
-                            minHeight: 40,
-                          ),
-                          tooltip: _saved ? l10n.offerUnsaved : l10n.saveOffer,
-                          onPressed: _toggleSaved,
-                          icon: Icon(
-                            _saved ? Icons.favorite : Icons.favorite_border,
-                            size: 20,
-                            color: _saved ? AppColors.brandRed : secondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
+                    if (offer.bankName.isNotEmpty)
+                      OfferEntityBadge(
+                        bankName: offer.bankName,
+                        bankCode: offer.bankCode,
+                        merchantLogoUrl: offer.merchantLogoUrl,
+                        bankLogoUrl: offer.bankLogoUrl,
+                        compact: widget.compact,
+                      ),
+                    const SizedBox(height: 6),
                     Text(
                       merchant,
                       maxLines: 1,
@@ -294,6 +318,63 @@ class _OfferCardState extends State<OfferCard> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Circular save control floating on card media. Mirrors the web card's
+/// glassy heart button: surface-tinted circle, soft shadow, and a small
+/// pop of the heart when the offer becomes saved.
+class _SaveButton extends StatelessWidget {
+  const _SaveButton({
+    required this.saved,
+    required this.savedLabel,
+    required this.unsavedLabel,
+    required this.onPressed,
+    required this.color,
+  });
+
+  final bool saved;
+  final String savedLabel;
+  final String unsavedLabel;
+  final VoidCallback onPressed;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color:
+            (isDark ? AppColors.dSurface : Colors.white).withValues(
+              alpha: 0.88,
+            ),
+        border: Border.all(
+          color:
+              isDark
+                  ? AppColors.dBorder.withValues(alpha: 0.6)
+                  : AppColors.lBorder.withValues(alpha: 0.6),
+        ),
+        boxShadow: AppColors.cardShadow,
+      ),
+      child: IconButton(
+        visualDensity: VisualDensity.compact,
+        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+        padding: EdgeInsets.zero,
+        tooltip: saved ? savedLabel : unsavedLabel,
+        onPressed: onPressed,
+        icon: AnimatedScale(
+          scale: saved ? 1.12 : 1.0,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutBack,
+          child: Icon(
+            saved ? Icons.favorite : Icons.favorite_border,
+            size: 18,
+            color: color,
+          ),
+        ),
+      ),
     );
   }
 }
