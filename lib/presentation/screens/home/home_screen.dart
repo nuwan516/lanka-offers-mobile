@@ -76,8 +76,7 @@ class _HomeViewState extends State<_HomeView> {
               preferences.cardTypes.isNotEmpty ||
               preferences.cardNetworks.isNotEmpty,
     );
-    // Vote / engagement drawer is hosted in MainNavigationScreen (web parity).
-    // Home only keeps the local product survey when eligible.
+    // Vote / engagement drawer is hosted in MainNavigationScreen (web parity).\n    // Home only keeps the local product survey when eligible.
     if (await survey.isEligible(savedCount: saved.length) && mounted) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _showSurvey());
     }
@@ -453,14 +452,6 @@ class _Header extends StatelessWidget {
                         color: textPrimary,
                       ),
                     ),
-                    Text(
-                      l10n.text('findNextOffer'),
-                      style: TextStyle(
-                        color: secondary,
-                        fontSize: 12.5,
-                        height: 1.3,
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -518,7 +509,75 @@ class _Header extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
+          // Typographic hero (web redesign parity): gold-starred eyebrow and
+          // an oversized display headline, the key phrase on a tilted gold
+          // marker — the first thing a customer reads on launch.
+          Row(
+            children: [
+              const Icon(
+                Icons.auto_awesome,
+                size: 13,
+                color: AppColors.brandYellowDark,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                l10n.text('homeEyebrow'),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.1,
+                  color: AppColors.brandRed,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            l10n.text('homeHeadlineA'),
+            style: TextStyle(
+              fontSize: 27,
+              height: 1.12,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.6,
+              color: textPrimary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Transform.rotate(
+            angle: -0.022,
+            alignment: Alignment.centerLeft,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: AppColors.brandYellow,
+                borderRadius: BorderRadius.circular(8),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.16),
+                    blurRadius: 0,
+                    offset: const Offset(2, 2.5),
+                  ),
+                ],
+              ),
+              // Long translations (Tamil/Sinhala) scale down rather than
+              // overflow the marker; English renders at full size.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  l10n.text('homeHeadlineB'),
+                  style: const TextStyle(
+                    fontSize: 27,
+                    height: 1.12,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                    color: AppColors.onYellow,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
           Semantics(
             button: true,
             label: l10n.text('searchBankOffers'),
@@ -526,11 +585,11 @@ class _Header extends StatelessWidget {
               onTap: () => context.push('/search'),
               child: Container(
                 height: 48,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 decoration: BoxDecoration(
                   color: surfaceColor,
                   border: Border.all(color: cardBorder, width: 1.0),
-                  borderRadius: BorderRadius.circular(Radii.md),
+                  borderRadius: BorderRadius.circular(Radii.pill),
                   boxShadow: isDark ? null : AppColors.cardShadow,
                 ),
                 child: Row(
