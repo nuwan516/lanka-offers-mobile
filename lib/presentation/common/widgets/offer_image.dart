@@ -43,7 +43,7 @@ class OfferImage extends StatelessWidget {
       image: true,
       label: semanticLabel,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         child: SizedBox(
           key: const ValueKey('offer_image_frame'),
           width: double.infinity,

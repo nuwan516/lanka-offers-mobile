@@ -219,7 +219,35 @@ class AboutScreen extends StatelessWidget {
               style: TextStyle(fontSize: 12.5, height: 1.45, color: secondary),
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 12),
+          // Giant outlined wordmark — the Themu-style closing statement,
+          // echoing the web footer. Stroke-only text reads as texture, not
+          // a heading; the bottom crops so it bleeds off the page edge.
+          ExcludeSemantics(
+            child: ClipRect(
+              child: Align(
+                heightFactor: 0.78,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    l10n.text('appName').toUpperCase(),
+                    style: TextStyle(
+                      fontSize: 64,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -1,
+                      foreground:
+                          Paint()
+                            ..style = PaintingStyle.stroke
+                            ..strokeWidth = 1.4
+                            ..color = (isDark ? Colors.white : Colors.black)
+                                .withValues(alpha: 0.14),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
         ],
       ),
     );

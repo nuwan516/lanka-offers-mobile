@@ -47,7 +47,7 @@ class OfferCardSkeleton extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkSurface : AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.lg),
+        borderRadius: BorderRadius.circular(Radii.xl),
         border: Border.all(
           color: isDark ? AppColors.darkBorder : AppColors.border,
         ),
@@ -205,7 +205,7 @@ class OfferDetailSkeleton extends StatelessWidget {
           width: double.infinity,
           decoration: BoxDecoration(
             color: block,
-            borderRadius: BorderRadius.circular(Radii.md),
+            borderRadius: BorderRadius.circular(Radii.lg),
           ),
         ),
       ],
@@ -227,7 +227,7 @@ class OfferDetailSkeleton extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(
               color: block,
-              borderRadius: BorderRadius.circular(Radii.md),
+              borderRadius: BorderRadius.circular(Radii.lg),
             ),
           ),
         ),
