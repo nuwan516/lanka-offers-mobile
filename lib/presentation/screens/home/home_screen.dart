@@ -76,7 +76,8 @@ class _HomeViewState extends State<_HomeView> {
               preferences.cardTypes.isNotEmpty ||
               preferences.cardNetworks.isNotEmpty,
     );
-    // Vote / engagement drawer is hosted in MainNavigationScreen (web parity).\n    // Home only keeps the local product survey when eligible.
+    // Vote / engagement drawer is hosted in MainNavigationScreen (web parity).
+    // Home only keeps the local product survey when eligible.
     if (await survey.isEligible(savedCount: saved.length) && mounted) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _showSurvey());
     }
