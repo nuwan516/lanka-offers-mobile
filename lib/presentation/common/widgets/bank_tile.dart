@@ -4,7 +4,6 @@ import '../../../core/constants/banks.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/pressable.dart';
 import 'bank_badge.dart';
 
@@ -99,7 +98,6 @@ class BankTile extends StatelessWidget {
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: secondary,
-                          fontFeatures: AppTextStyles.tabularFeatures,
                         ),
                       ),
                     ),
@@ -125,7 +123,6 @@ class BankTile extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11.5,
                     color: secondary,
-                    fontFeatures: AppTextStyles.tabularFeatures,
                   ),
                 ),
               ],

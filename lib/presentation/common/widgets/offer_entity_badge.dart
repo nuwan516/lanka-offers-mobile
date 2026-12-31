@@ -34,7 +34,7 @@ class OfferEntityBadge extends StatelessWidget {
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final size = compact ? 22.0 : 26.0;
+    const size = 22.0;
 
     Widget bankFallback() =>
         BankBadge(bankName: code, logoUrl: bankLogoUrl, compact: true);

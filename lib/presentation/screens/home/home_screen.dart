@@ -10,7 +10,6 @@ import '../../../core/services/engagement_survey_service.dart';
 import '../../../core/services/local_deals_alerts_store.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../domain/entities/bank_offer.dart';
 import '../../../domain/entities/bank_summary.dart';
@@ -289,23 +288,9 @@ class _HomeViewState extends State<_HomeView> {
                       ),
                       if (live.isNotEmpty) ...[
                         const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.brandRedSoft,
-                            borderRadius: BorderRadius.circular(Radii.chip),
-                          ),
-                          child: Text(
-                            l10n.format('offersCount', {'count': live.length}),
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.brandRed,
-                            ),
-                          ),
+                        Text(
+                          l10n.format('offersCount', {'count': live.length}),
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
                     ],
@@ -453,14 +438,6 @@ class _Header extends StatelessWidget {
                         color: textPrimary,
                       ),
                     ),
-                    Text(
-                      l10n.text('findNextOffer'),
-                      style: TextStyle(
-                        color: secondary,
-                        fontSize: 12.5,
-                        height: 1.3,
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -480,42 +457,6 @@ class _Header extends StatelessWidget {
                   child: const Icon(Icons.notifications_outlined),
                 ),
               ),
-              Pressable(
-                onTap:
-                    () => TabNavigation.openExplore(
-                      const ExploreRequest(segment: ExploreSegment.nearby),
-                    ),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: surfaceColor,
-                    borderRadius: BorderRadius.circular(Radii.chip),
-                    border: Border.all(color: cardBorder, width: 0.8),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.place_outlined,
-                        size: 14,
-                        color: AppColors.brandRed,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        l10n.text('currentLocation'),
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 14),
@@ -531,7 +472,6 @@ class _Header extends StatelessWidget {
                   color: surfaceColor,
                   border: Border.all(color: cardBorder, width: 1.0),
                   borderRadius: BorderRadius.circular(Radii.md),
-                  boxShadow: isDark ? null : AppColors.cardShadow,
                 ),
                 child: Row(
                   children: [
@@ -558,6 +498,7 @@ class _Header extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: _QuickPill(
@@ -622,35 +563,26 @@ class _QuickPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = isDark ? AppColors.dSurface : AppColors.lSurface;
     final fg = isDark ? AppColors.dTextPrimary : AppColors.lTextPrimary;
-    final border = isDark ? AppColors.dBorder : AppColors.lBorder;
 
     return Pressable(
       onTap: onTap,
-      child: Container(
-        height: 38,
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(Radii.chip),
-          border: Border.all(color: border, width: 0.8),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
           children: [
-            Icon(icon, color: AppColors.brandRed, size: 14),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: fg,
-                ),
+            Icon(icon, color: Theme.of(context).colorScheme.primary, size: 22),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.2,
+                fontWeight: FontWeight.w600,
+                color: fg,
               ),
             ),
           ],
@@ -767,9 +699,7 @@ class _BankFilterChips extends StatelessWidget {
                   selectedColor: AppColors.brandRedSoft,
                   checkmarkColor: AppColors.brandRed,
                   labelStyle: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: AppTextStyles.tabularFeatures,
-                    color:
+                    fontWeight: FontWeight.w600,                    color:
                         selected
                             ? AppColors.brandRed
                             : (none
@@ -808,24 +738,9 @@ class _PersonalizePrompt extends StatelessWidget {
           color: isDark ? AppColors.dSurface : AppColors.lSurface,
           borderRadius: BorderRadius.circular(Radii.lg),
           border: Border.all(color: border, width: 1.0),
-          boxShadow: AppColors.cardShadow,
         ),
         child: Row(
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: AppColors.brandYellowSoft,
-                borderRadius: BorderRadius.circular(Radii.md),
-              ),
-              child: const Icon(
-                Icons.credit_card_rounded,
-                color: AppColors.brandYellowDark,
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

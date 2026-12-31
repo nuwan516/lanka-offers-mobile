@@ -65,7 +65,18 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      body: EngagementHost(child: _screens[_currentIndex]),
+      body: EngagementHost(
+        child: TweenAnimationBuilder<double>(
+          key: ValueKey(_currentIndex),
+          tween: Tween(begin: 0, end: 1),
+          duration:
+              MediaQuery.of(context).disableAnimations
+                  ? Duration.zero
+                  : const Duration(milliseconds: 200),
+          builder: (_, value, child) => Opacity(opacity: value, child: child),
+          child: _screens[_currentIndex],
+        ),
+      ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: isDark ? AppColors.dSurface : AppColors.lSurface,
@@ -77,7 +88,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           ),
         ),
         child: NavigationBar(
-          height: 68,
           backgroundColor: Colors.transparent,
           selectedIndex: _currentIndex,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,

@@ -24,7 +24,7 @@ class OfferCardSkeleton extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkSurface : AppColors.surface,
         borderRadius: BorderRadius.circular(8),
@@ -35,17 +35,30 @@ class OfferCardSkeleton extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          bar(96, 18),
+          Row(
+            children: [
+              bar(96, 96),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    bar(110, 12),
+                    const SizedBox(height: 10),
+                    bar(90, 18),
+                    const SizedBox(height: 10),
+                    bar(double.infinity, 12),
+                    const SizedBox(height: 8),
+                    bar(double.infinity, 12),
+                  ],
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 14),
-          bar(180, 16),
-          const SizedBox(height: 8),
+          bar(180, 12),
+          const SizedBox(height: 16),
           bar(double.infinity, 12),
-          const SizedBox(height: 6),
-          bar(220, 12),
-          const SizedBox(height: 14),
-          bar(120, 22),
-          const SizedBox(height: 14),
-          bar(150, 12),
         ],
       ),
     );

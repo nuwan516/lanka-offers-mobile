@@ -6,13 +6,17 @@ class OfferImage extends StatelessWidget {
     super.key,
     required this.imageUrl,
     required this.semanticLabel,
-    this.height,
+    this.name,
+    this.aspectRatio = 16 / 9,
     this.borderRadius = const BorderRadius.all(Radius.circular(8)),
   });
 
   final String? imageUrl;
   final String semanticLabel;
-  final double? height;
+
+  /// Shop name; its first letter stands in for a missing picture.
+  final String? name;
+  final double aspectRatio;
   final BorderRadius borderRadius;
 
   @override
@@ -24,8 +28,8 @@ class OfferImage extends StatelessWidget {
             : CachedNetworkImage(
               key: const ValueKey('offer_network_image'),
               imageUrl: url,
-              imageBuilder: (_, provider) => _FittedImage(provider),
-              fadeInDuration: const Duration(milliseconds: 150),
+              imageBuilder: (_, provider) => _FittedImage(provider, aspectRatio),
+              fadeInDuration: const Duration(milliseconds: 250),
               placeholder: (_, __) => _placeholder(context, loading: true),
               errorWidget: (_, __, ___) => _placeholder(context),
             );
@@ -38,8 +42,7 @@ class OfferImage extends StatelessWidget {
         child: SizedBox(
           key: const ValueKey('offer_image_frame'),
           width: double.infinity,
-          height: height,
-          child: AspectRatio(aspectRatio: 16 / 9, child: image),
+          child: AspectRatio(aspectRatio: aspectRatio, child: image),
         ),
       ),
     );
@@ -52,15 +55,22 @@ class OfferImage extends StatelessWidget {
         ),
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
         alignment: Alignment.center,
+        padding: const EdgeInsets.all(8),
         child:
             loading
-                ? const SizedBox.square(
-                  dimension: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-                : Icon(
+                ? null
+                : name == null || name!.isEmpty
+                ? Icon(
                   Icons.image_not_supported_outlined,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
+                )
+                : ExcludeSemantics(
+                  child: Text(
+                    name!.characters.first.toUpperCase(),
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ),
       );
 }
@@ -68,20 +78,21 @@ class OfferImage extends StatelessWidget {
 /// Many banks send a shop logo, not a photo. Cropping a wide or tall logo cuts
 /// its name off, so an image far from the frame's shape is shown whole.
 class _FittedImage extends StatefulWidget {
-  const _FittedImage(this.provider);
+  const _FittedImage(this.provider, this.frame);
 
   final ImageProvider provider;
+
+  /// Width divided by height of the space the picture fills.
+  final double frame;
 
   @override
   State<_FittedImage> createState() => _FittedImageState();
 }
 
 class _FittedImageState extends State<_FittedImage> {
-  static const _frame = 16 / 9;
-
   ImageStream? _stream;
   late final _listener = ImageStreamListener((info, _) {
-    final ratio = info.image.width / info.image.height / _frame;
+    final ratio = info.image.width / info.image.height / widget.frame;
     info.dispose();
     final contain = ratio < 0.8 || ratio > 1.25;
     if (mounted && contain != _contain) setState(() => _contain = contain);
@@ -116,7 +127,7 @@ class _FittedImageState extends State<_FittedImage> {
   Widget build(BuildContext context) => ColoredBox(
     color: Colors.white,
     child: Padding(
-      padding: EdgeInsets.all(_contain ? 12 : 0),
+      padding: EdgeInsets.all(_contain ? 8 : 0),
       child: Image(
         image: widget.provider,
         fit: _contain ? BoxFit.contain : BoxFit.cover,

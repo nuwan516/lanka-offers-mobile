@@ -16,8 +16,9 @@ import 'offer_entity_badge.dart';
 import 'offer_presentation.dart';
 import 'offer_image.dart';
 
-/// Offer list card aligned with the web app: picture with the discount in its
-/// corner, bank and shop, then the facts that decide whether the offer fits.
+/// Offer list card aligned with the web app: a small picture beside the bank,
+/// discount and shop, then the facts that decide whether the offer fits. Kept
+/// compact so several offers fit on one screen.
 class OfferCard extends StatefulWidget {
   const OfferCard({
     super.key,
@@ -114,8 +115,7 @@ class _OfferCardState extends State<OfferCard> {
       description: offer.description,
       merchantName: merchant,
     );
-    final pad = widget.compact ? 12.0 : 16.0;
-    const corner = Radius.circular(Radii.lg);
+    final pad = widget.compact ? 10.0 : 12.0;
 
     final cards = {
       ...offer.applicableCards.where((c) {
@@ -130,6 +130,19 @@ class _OfferCardState extends State<OfferCard> {
             ? null
             : OfferPresentation.zeroMonths(l10n, offer);
     final minSpend = OfferPresentation.lkr(offer.minTransaction);
+    final facts = [
+      // 'General' is the app's own filler for a missing category.
+      if (offer.category != 'General') offer.category,
+      if (cards.isNotEmpty) cards.join(', '),
+      if (minSpend != null)
+        // Non-breaking, so the amount never wraps away from its currency.
+        '${l10n.text('detailMinTransaction')} ${minSpend.replaceAll(' ', '\u00a0')}',
+      if (instalments != null) instalments,
+    ];
+    final near =
+        offer.distanceKm != null && OfferSemantics.hasConfirmedBranch(offer);
+    final place = near ? _distance(offer.distanceKm!) : location;
+    final small = TextStyle(fontSize: 13, height: 1.4, color: secondary);
 
     return Semantics(
       button: true,
@@ -147,7 +160,6 @@ class _OfferCardState extends State<OfferCard> {
             color: isDark ? AppColors.dSurface : AppColors.lSurface,
             borderRadius: BorderRadius.circular(Radii.lg),
             border: Border.all(color: cardBorder, width: 1.0),
-            boxShadow: isDark ? null : AppColors.cardShadow,
           ),
           child: AnimatedScale(
             scale: _pressed ? 0.985 : 1.0,
@@ -162,134 +174,135 @@ class _OfferCardState extends State<OfferCard> {
                 onTapUp: (_) => setState(() => _pressed = false),
                 onTapCancel: () => setState(() => _pressed = false),
                 onTap: _open,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Stack(
                   children: [
-                    Stack(
-                      children: [
-                        OfferImage(
-                          imageUrl:
-                              offer.featuredImage ?? offer.images.firstOrNull,
-                          semanticLabel: '$merchant promotion image',
-                          borderRadius: const BorderRadius.vertical(top: corner),
-                        ),
-                        if (benefit != null)
-                          PositionedDirectional(
-                            top: 0,
-                            start: 0,
-                            end: 64,
-                            child: Align(
-                              alignment: AlignmentDirectional.topStart,
-                              child: DiscountBadge(
-                                offer: offer,
-                                compact: widget.compact,
-                                borderRadius: const BorderRadius.only(
-                                  topLeft: corner,
-                                  bottomRight: Radius.circular(Radii.md),
-                                ),
-                              ),
-                            ),
-                          ),
-                        PositionedDirectional(
-                          top: 8,
-                          end: 8,
-                          child: IconButton.outlined(
-                            style: IconButton.styleFrom(
-                              backgroundColor:
-                                  isDark
-                                      ? AppColors.dSurface
-                                      : AppColors.lSurface,
-                              side: BorderSide(color: cardBorder),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(Radii.md),
-                              ),
-                            ),
-                            tooltip:
-                                _saved ? l10n.offerUnsaved : l10n.saveOffer,
-                            onPressed: _toggleSaved,
-                            icon: Icon(
-                              _saved ? Icons.favorite : Icons.favorite_border,
-                              size: 20,
-                              color: _saved ? AppColors.brandRed : secondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
                     Padding(
                       padding: EdgeInsets.all(pad),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (offer.bankName.isNotEmpty) ...[
-                            OfferEntityBadge(
-                              bankName: offer.bankName,
-                              bankCode: offer.bankCode,
-                              merchantLogoUrl: offer.merchantLogoUrl,
-                              bankLogoUrl: offer.bankLogoUrl,
-                            ),
-                            const SizedBox(height: 8),
-                          ],
-                          Text(
-                            merchant,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 17,
-                            ),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                width: 96,
+                                foregroundDecoration: BoxDecoration(
+                                  border: Border.all(color: cardBorder),
+                                  borderRadius: BorderRadius.circular(Radii.md),
+                                ),
+                                child: OfferImage(
+                                  imageUrl:
+                                      offer.featuredImage ??
+                                      offer.images.firstOrNull,
+                                  semanticLabel: '$merchant promotion image',
+                                  name: merchant,
+                                  aspectRatio: 1,
+                                  borderRadius: BorderRadius.circular(Radii.md),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (offer.bankName.isNotEmpty)
+                                      Padding(
+                                        // Leaves room for the save button.
+                                        padding:
+                                            const EdgeInsetsDirectional.only(
+                                              end: 32,
+                                              bottom: 4,
+                                            ),
+                                        child: OfferEntityBadge(
+                                          bankName: offer.bankName,
+                                          bankCode: offer.bankCode,
+                                          merchantLogoUrl:
+                                              offer.merchantLogoUrl,
+                                          bankLogoUrl: offer.bankLogoUrl,
+                                        ),
+                                      ),
+                                    DiscountBadge(offer: offer),
+                                    Text(
+                                      merchant,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            height: 1.3,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      title,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: small,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              height: 1.35,
-                              color: secondary,
+                          const SizedBox(height: 10),
+                          if (facts.isNotEmpty)
+                            Text(facts.join(' · '), style: small),
+                          Divider(height: 17, color: cardBorder),
+                          SizedBox(
+                            width: double.infinity,
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              spacing: 16,
+                              children: [
+                                if (place != null)
+                                  Text(
+                                    place,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: small.copyWith(
+                                      color:
+                                          near
+                                              ? theme.colorScheme.onSurface
+                                              : null,
+                                      fontWeight: near ? FontWeight.w600 : null,
+                                    ),
+                                  ),
+                                Text(
+                                  validity.text,
+                                  style: small.copyWith(
+                                    color: validity.color(isDark),
+                                    fontWeight:
+                                        validity.tone == ValidityTone.neutral
+                                            ? null
+                                            : FontWeight.w600,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          Divider(height: 1, color: cardBorder),
-                          const SizedBox(height: 6),
-                          if (instalments != null)
-                            _fact(Icons.percent, instalments, secondary),
-                          if (minSpend != null)
-                            _fact(
-                              Icons.account_balance_wallet_outlined,
-                              '${l10n.text('detailMinTransaction')} $minSpend',
-                              secondary,
-                            ),
-                          if (cards.isNotEmpty)
-                            _fact(
-                              Icons.credit_card_outlined,
-                              cards.join(', '),
-                              secondary,
-                            ),
-                          if (offer.distanceKm != null &&
-                              OfferSemantics.hasConfirmedBranch(offer))
-                            _fact(
-                              Icons.near_me_outlined,
-                              _distance(offer.distanceKm!),
-                              AppColors.brandRed,
-                              bold: true,
-                            )
-                          else if (location != null)
-                            _fact(
-                              offer.locationScope == 'ONLINE'
-                                  ? Icons.language
-                                  : Icons.place_outlined,
-                              location,
-                              secondary,
-                            ),
-                          _fact(
-                            Icons.event_outlined,
-                            validity.text,
-                            validity.color(isDark),
-                            bold: validity.tone != ValidityTone.neutral,
                           ),
                         ],
+                      ),
+                    ),
+                    PositionedDirectional(
+                      top: 0,
+                      end: 0,
+                      child: IconButton(
+                        tooltip: _saved ? l10n.offerUnsaved : l10n.saveOffer,
+                        onPressed: _toggleSaved,
+                        icon: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 180),
+                          transitionBuilder:
+                              (child, animation) => ScaleTransition(
+                                scale: animation,
+                                child: child,
+                              ),
+                          child: Icon(
+                            _saved ? Icons.favorite : Icons.favorite_border,
+                            key: ValueKey(_saved),
+                            size: 21,
+                            color: _saved ? AppColors.brandRed : secondary,
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -298,35 +311,6 @@ class _OfferCardState extends State<OfferCard> {
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _fact(IconData icon, String text, Color color, {bool bold = false}) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Icon(icon, size: 16, color: color),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.35,
-                color: color,
-                fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

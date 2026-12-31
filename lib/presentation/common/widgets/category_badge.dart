@@ -124,7 +124,7 @@ CategoryStyle categoryStyleFor(String category, {bool isDark = false}) {
   );
 }
 
-/// Circular colorful category badge used on the Home screen.
+/// Coloured category tile used on the Home screen.
 class CategoryBadgeTile extends StatelessWidget {
   const CategoryBadgeTile({
     super.key,
@@ -170,7 +170,6 @@ class CategoryBadgeTile extends StatelessWidget {
                   color: isAll ? borderColor : fg.withValues(alpha: 0.22),
                   width: 1,
                 ),
-                boxShadow: isDark ? null : AppColors.cardShadow,
               ),
               child: Icon(
                 iconOverride ?? (isAll ? Icons.apps_rounded : style.icon),

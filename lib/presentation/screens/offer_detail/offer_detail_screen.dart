@@ -11,7 +11,6 @@ import '../../../core/semantics/offer_semantics.dart';
 import '../../../core/services/engagement_survey_service.dart';
 import '../../../core/services/local_deals_alerts_store.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/offer_labels.dart';
 import '../../../domain/entities/bank_offer.dart';
 import '../../../domain/entities/location.dart';
@@ -328,6 +327,10 @@ class OfferDetailContent extends StatelessWidget {
           imageUrl: offer.featuredImage ?? offer.images.firstOrNull,
           semanticLabel:
               '${offer.merchantName.isNotEmpty ? offer.merchantName : offer.title} promotion image',
+          name: displayMerchantName(
+            merchantName: offer.merchantName,
+            fallbackTitle: offer.title,
+          ),
           ),
         ),
         const SizedBox(height: 16),
@@ -715,9 +718,7 @@ class _Fact extends StatelessWidget {
             value,
             textAlign: TextAlign.end,
             style: TextStyle(
-              fontWeight: FontWeight.w600,
-              fontFeatures: AppTextStyles.tabularFeatures,
-              color: valueColor,
+              fontWeight: FontWeight.w600,              color: valueColor,
             ),
           ),
         ),

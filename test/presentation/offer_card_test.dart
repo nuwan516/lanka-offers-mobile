@@ -214,7 +214,8 @@ void main() {
           tester,
           OfferCard(offer: testOffer(scope: 'UNRESOLVED', locations: const [])),
         );
-        expect(find.byIcon(Icons.place_outlined), findsNothing);
+        expect(find.text('Kandy'), findsNothing);
+        expect(find.textContaining('not specified'), findsNothing);
       },
     );
 

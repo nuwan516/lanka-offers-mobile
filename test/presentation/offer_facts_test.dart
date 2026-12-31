@@ -89,7 +89,7 @@ void main() {
     );
     await tester.pump();
     expect(find.text('0% installments up to 12 months'), findsOneWidget);
-    expect(find.text('Minimum transaction LKR 10,000'), findsOneWidget);
+    expect(find.textContaining('Minimum transaction LKR\u00a010,000'), findsOneWidget);
   });
 
   testWidgets('the detail page offers a call button for a real number', (

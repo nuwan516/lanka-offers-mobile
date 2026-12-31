@@ -58,61 +58,59 @@ abstract final class AppTheme {
             ? ThemeData.dark(useMaterial3: true)
             : ThemeData.light(useMaterial3: true);
 
-    final textTheme = GoogleFonts.interTextTheme(base.textTheme).copyWith(
-      displayLarge: GoogleFonts.inter(
+    final textTheme = GoogleFonts.schibstedGroteskTextTheme(base.textTheme).copyWith(
+      displayLarge: GoogleFonts.schibstedGrotesk(
         fontSize: 40,
         fontWeight: FontWeight.w700,
         letterSpacing: -1.0,
-        color: text,
-        fontFeatures: AppTextStyles.tabularFeatures,
-      ).copyWith(fontFamilyFallback: AppTextStyles.fontFallback),
-      headlineMedium: GoogleFonts.inter(
+        color: text,      ).copyWith(fontFamilyFallback: AppTextStyles.fontFallback),
+      headlineMedium: GoogleFonts.schibstedGrotesk(
         fontSize: 28,
         fontWeight: FontWeight.w700,
         color: text,
       ).copyWith(fontFamilyFallback: AppTextStyles.fontFallback),
-      headlineSmall: GoogleFonts.inter(
+      headlineSmall: GoogleFonts.schibstedGrotesk(
         fontSize: 24,
         fontWeight: FontWeight.w700,
         color: text,
       ).copyWith(fontFamilyFallback: AppTextStyles.fontFallback),
-      titleLarge: GoogleFonts.inter(
+      titleLarge: GoogleFonts.schibstedGrotesk(
         fontSize: 20,
         fontWeight: FontWeight.w600,
         color: text,
       ).copyWith(fontFamilyFallback: AppTextStyles.fontFallback),
-      titleMedium: GoogleFonts.inter(
+      titleMedium: GoogleFonts.schibstedGrotesk(
         fontSize: 16,
         fontWeight: FontWeight.w600,
         color: text,
       ).copyWith(fontFamilyFallback: AppTextStyles.fontFallback),
-      titleSmall: GoogleFonts.inter(
+      titleSmall: GoogleFonts.schibstedGrotesk(
         fontSize: 14,
         fontWeight: FontWeight.w600,
         color: text,
       ).copyWith(fontFamilyFallback: AppTextStyles.fontFallback),
-      bodyLarge: GoogleFonts.inter(
+      bodyLarge: GoogleFonts.schibstedGrotesk(
         fontSize: 16,
         height: 1.5,
         color: text,
       ).copyWith(fontFamilyFallback: AppTextStyles.fontFallback),
-      bodyMedium: GoogleFonts.inter(
+      bodyMedium: GoogleFonts.schibstedGrotesk(
         fontSize: 14,
         height: 1.5,
         color: textSecondary,
       ).copyWith(fontFamilyFallback: AppTextStyles.fontFallback),
-      bodySmall: GoogleFonts.inter(
+      bodySmall: GoogleFonts.schibstedGrotesk(
         fontSize: 12,
         height: 1.45,
         color: textSecondary,
       ).copyWith(fontFamilyFallback: AppTextStyles.fontFallback),
-      labelLarge: GoogleFonts.inter(
+      labelLarge: GoogleFonts.schibstedGrotesk(
         fontSize: 14,
         fontWeight: FontWeight.w600,
         height: 1.4,
         color: text,
       ).copyWith(fontFamilyFallback: AppTextStyles.fontFallback),
-      labelSmall: GoogleFonts.inter(
+      labelSmall: GoogleFonts.schibstedGrotesk(
         fontSize: 12,
         fontWeight: FontWeight.w500,
         height: 1.4,
@@ -219,13 +217,9 @@ abstract final class AppTheme {
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        height: 68,
-        indicatorColor: AppColors.brandRedSoft.withValues(
-          alpha: isDark ? 0.35 : 1,
-        ),
-        indicatorShape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.chip),
-        ),
+        height: 62,
+        // The filled red icon and label mark the open tab; no pill behind it.
+        indicatorColor: Colors.transparent,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
             fontSize: 12,
