@@ -1,5 +1,6 @@
 import '../../domain/entities/bank_offer.dart';
 import '../../domain/entities/discount.dart';
+import '../../domain/entities/installment_plan.dart';
 import '../../domain/entities/location.dart';
 import '../../domain/entities/validity_period.dart';
 
@@ -29,7 +30,7 @@ class OfferSemantics {
     if (evidence == null || evidence.isEmpty) return false;
     return _upToPercent
         .allMatches(evidence)
-        .any((m) => double.parse(m.group(1)!).round() == percent.round());
+        .any((m) => double.parse(m.group(1)!) == percent);
   }
 
   /// Parses the API's `discount_percentage`. Prefer [qualifier] from the API.
@@ -57,7 +58,7 @@ class OfferSemantics {
       return Discount(
         type: 'percentage',
         value: pct,
-        description: '${upTo ? 'Up to ' : ''}${pct.toStringAsFixed(0)}% off',
+        description: '${upTo ? 'Up to ' : ''}${_figure(pct)}% off',
         isUpTo: upTo,
         qualifier: normalizedQualifier,
       );
@@ -72,13 +73,55 @@ class OfferSemantics {
     );
   }
 
-  /// Whole-number percentage for display ("30"), or null when [discount] is
-  /// not a clean percentage.
+  /// The bank's own figure without trailing zeros ("30", "7.5"). Never rounded:
+  /// showing 7.5% as 8% would overstate the offer.
+  static String _figure(num v) =>
+      v == v.truncate() ? '${v.truncate()}' : '${double.parse(v.toStringAsFixed(2))}';
+
+  /// Percentage for display ("30%"), or null when [discount] is not a clean
+  /// percentage.
   static String? percentLabel(Discount? discount) {
     if (discount == null || discount.type != 'percentage') return null;
     final v = discount.value;
     if (v is! num) return null;
-    return '${v.round()}%';
+    return '${_figure(v)}%';
+  }
+
+  // ── Instalments and contact ────────────────────────────────────────────
+
+  static final RegExp zeroInterest = RegExp(
+    r'(?<![\d.])0\s*%|\binterest[\s-]?free\b',
+    caseSensitive: false,
+  );
+
+  /// Months (ascending) the bank offers at 0% interest. Plans whose own wording
+  /// does not say 0% are left out, because the API defaults their rate to 0.
+  static List<int> zeroInterestMonths(BankOffer offer) {
+    final months = {
+      for (final p in offer.installmentPlans ?? const <InstallmentPlan>[])
+        if (p.interestRate == 0 && zeroInterest.hasMatch(p.description))
+          p.months,
+    };
+    return months.toList()..sort();
+  }
+
+  static final RegExp _phone = RegExp(
+    r'(?<!\d)(?:\+94[\s-]?|0)(?:7[0-8]|11|2[1-8]|3[1-8]|4[1-7]|5[1-7]|6[3-7]|81|91)(?:[\s-]?\d){7}(?!\d)',
+  );
+
+  /// The shop's phone numbers as "0XX XXX XXXX", however the bank spaced them.
+  /// Fragments are dropped. The terms are not searched: the numbers there are
+  /// usually the bank's own call centre.
+  static List<String> phoneNumbers(BankOffer offer) {
+    final text = [...?offer.contact?.phone, offer.merchantLocation ?? ''].join(' ');
+    return {
+      for (final m in _phone.allMatches(text))
+        () {
+          final digits = m[0]!.replaceAll(RegExp(r'\D'), '');
+          final n = '0${digits.substring(digits.length - 9)}';
+          return '${n.substring(0, 3)} ${n.substring(3, 6)} ${n.substring(6)}';
+        }(),
+    }.toList();
   }
 
   // ── Validity (Sri Lanka calendar days) ─────────────────────────────────

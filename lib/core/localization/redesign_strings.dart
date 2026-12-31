@@ -4,6 +4,13 @@
 /// best effort and still needs review by native speakers before release.
 const Map<String, Map<String, String>> redesignStrings = {
   'en': {
+    'zeroInstallments': '0% installments for {months} months',
+    'zeroInstallmentsUpTo': '0% installments up to {months} months',
+    'zeroMonths': '0% installments: {months} months',
+    'detailInstallments': 'Installment plans',
+    'detailValidFrom': 'Valid from',
+    'detailKeyFacts': 'At a glance',
+    'detailCall': 'Call {phone}',
     'discountUpTo': 'Up to {value} off',
     'discountFixed': '{value} off',
     'validUntilDate': 'Valid until {date}',
@@ -73,6 +80,13 @@ const Map<String, Map<String, String>> redesignStrings = {
         'The bank gave only an area, not a branch address, so no map pin is shown.',
   },
   'si': {
+    'zeroInstallments': 'මාස {months}කට 0% වාරික',
+    'zeroInstallmentsUpTo': 'මාස {months}ක් දක්වා 0% වාරික',
+    'zeroMonths': '0% වාරික: මාස {months}',
+    'detailInstallments': 'වාරික සැලසුම්',
+    'detailValidFrom': 'ආරම්භක දිනය',
+    'detailKeyFacts': 'කෙටියෙන්',
+    'detailCall': 'අමතන්න {phone}',
     'discountUpTo': 'උපරිම {value} වට්ටමක්',
     'discountFixed': '{value} වට්ටමක්',
     'validUntilDate': 'වලංගු දිනය {date}',
@@ -143,6 +157,13 @@ const Map<String, Map<String, String>> redesignStrings = {
         'බැංකුව ලබා දී ඇත්තේ ප්‍රදේශයක් පමණි, ශාඛා ලිපිනයක් නොවේ; එබැවින් සිතියම් සලකුණක් නොපෙන්වයි.',
   },
   'ta': {
+    'zeroInstallments': '{months} மாதங்களுக்கு 0% தவணை',
+    'zeroInstallmentsUpTo': '{months} மாதங்கள் வரை 0% தவணை',
+    'zeroMonths': '0% தவணை: {months} மாதங்கள்',
+    'detailInstallments': 'தவணைத் திட்டங்கள்',
+    'detailValidFrom': 'தொடங்கும் நாள்',
+    'detailKeyFacts': 'ஒரு பார்வையில்',
+    'detailCall': 'அழைக்க {phone}',
     'discountUpTo': '{value} வரை தள்ளுபடி',
     'discountFixed': '{value} தள்ளுபடி',
     'validUntilDate': '{date} வரை செல்லுபடியாகும்',

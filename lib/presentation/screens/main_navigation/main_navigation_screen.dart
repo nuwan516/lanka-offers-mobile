@@ -75,13 +75,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               width: 0.8,
             ),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.06),
-              blurRadius: 18,
-              offset: const Offset(0, -6),
-            ),
-          ],
         ),
         child: NavigationBar(
           height: 68,

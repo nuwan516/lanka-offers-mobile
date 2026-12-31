@@ -33,7 +33,7 @@ class _MapViewState extends State<MapView> {
         height: 300,
         decoration: BoxDecoration(
           color: AppColors.surfaceVariant,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
         ),
         child: Center(
           child: Column(
@@ -57,11 +57,11 @@ class _MapViewState extends State<MapView> {
     return Container(
       height: 300,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         boxShadow: AppColors.cardShadow,
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         child: FlutterMap(
           mapController: _mapController,
           options: MapOptions(
@@ -127,7 +127,7 @@ class _MapViewState extends State<MapView> {
                 color: AppColors.primary,
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white, width: 3),
-                boxShadow: AppColors.redGlowShadow,
+                boxShadow: AppColors.cardShadow,
               ),
               child: const Icon(Icons.place, color: Colors.white, size: 20),
             ),

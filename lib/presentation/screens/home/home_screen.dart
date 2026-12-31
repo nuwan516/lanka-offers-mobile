@@ -296,7 +296,7 @@ class _HomeViewState extends State<_HomeView> {
                           ),
                           decoration: BoxDecoration(
                             color: AppColors.brandRedSoft,
-                            borderRadius: BorderRadius.circular(Radii.pill),
+                            borderRadius: BorderRadius.circular(Radii.chip),
                           ),
                           child: Text(
                             l10n.format('offersCount', {'count': live.length}),
@@ -492,7 +492,7 @@ class _Header extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: surfaceColor,
-                    borderRadius: BorderRadius.circular(Radii.pill),
+                    borderRadius: BorderRadius.circular(Radii.chip),
                     border: Border.all(color: cardBorder, width: 0.8),
                   ),
                   child: Row(
@@ -633,7 +633,7 @@ class _QuickPill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6),
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(Radii.pill),
+          borderRadius: BorderRadius.circular(Radii.chip),
           border: Border.all(color: border, width: 0.8),
         ),
         child: Row(

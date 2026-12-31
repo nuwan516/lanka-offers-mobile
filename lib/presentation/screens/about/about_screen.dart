@@ -74,7 +74,6 @@ class AboutScreen extends StatelessWidget {
                   Color(0xFFF59E0B),
                 ],
               ),
-              boxShadow: AppColors.redGlowShadow,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -85,7 +84,7 @@ class AboutScreen extends StatelessWidget {
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: const BrandLogo(size: 28),
                     ),
@@ -148,7 +147,7 @@ class AboutScreen extends StatelessWidget {
                     height: 42,
                     decoration: BoxDecoration(
                       color: p.bg,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: Icon(p.icon, color: p.color, size: 22),
                   ),

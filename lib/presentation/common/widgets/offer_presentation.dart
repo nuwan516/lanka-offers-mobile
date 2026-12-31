@@ -5,6 +5,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/semantics/offer_semantics.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/entities/bank_offer.dart';
+import '../../../domain/entities/discount.dart';
 import '../../../domain/entities/validity_period.dart';
 
 /// Localized, semantics-correct text for the parts of an offer that screens
@@ -12,24 +13,46 @@ import '../../../domain/entities/validity_period.dart';
 class OfferPresentation {
   OfferPresentation._();
 
-  /// "Up to 30% off" only when the bank says so, otherwise "30% off". Free-text
-  /// discounts and instalment plans are shown verbatim. Null when the offer
+  /// "Up to 30% off" only when the bank says so, otherwise "30% off". Without a
+  /// discount, the longest 0% instalment plan. Other wording is shown verbatim. Null when the offer
   /// states no benefit at all (callers decide whether to show a placeholder).
   static String? benefit(AppLocalizations l10n, BankOffer offer) {
     final d = offer.discount;
-    if (d != null) {
-      final percent = OfferSemantics.percentLabel(d);
-      if (percent != null) {
-        return l10n.format(d.isUpTo ? 'discountUpTo' : 'discountFixed', {
-          'value': percent,
-        });
-      }
-      if (d.description.isNotEmpty) return d.description;
+    final stated = d == null ? null : discountText(l10n, d);
+    if (stated != null) return stated;
+    final months = OfferSemantics.zeroInterestMonths(offer);
+    if (months.isNotEmpty) {
+      return l10n.format(
+        months.length > 1 ? 'zeroInstallmentsUpTo' : 'zeroInstallments',
+        {'months': months.last},
+      );
     }
     final plans = offer.installmentPlans;
     if (plans != null && plans.isNotEmpty) return plans.first.description;
     return null;
   }
+
+  static String? discountText(AppLocalizations l10n, Discount d) {
+    final percent = OfferSemantics.percentLabel(d);
+    if (percent != null) {
+      return l10n.format(d.isUpTo ? 'discountUpTo' : 'discountFixed', {
+        'value': percent,
+      });
+    }
+    return d.description.isEmpty ? null : d.description;
+  }
+
+  /// "0% installments: 3, 6, 12 months", or null when the bank states none.
+  static String? zeroMonths(AppLocalizations l10n, BankOffer offer) {
+    final months = OfferSemantics.zeroInterestMonths(offer);
+    if (months.isEmpty) return null;
+    return l10n.format('zeroMonths', {'months': months.join(', ')});
+  }
+
+  static String? lkr(num? amount) =>
+      amount == null || amount <= 0
+          ? null
+          : 'LKR ${NumberFormat('#,##0', 'en_US').format(amount)}';
 
   static String formatDate(DateTime date, Locale locale) => DateFormat.yMMMd(
     locale.languageCode,

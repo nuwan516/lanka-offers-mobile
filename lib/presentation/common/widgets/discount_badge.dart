@@ -16,11 +16,13 @@ class DiscountBadge extends StatelessWidget {
     required this.offer,
     this.large = false,
     this.compact = false,
+    this.borderRadius = const BorderRadius.all(Radius.circular(Radii.sm)),
   });
 
   final BankOffer offer;
   final bool large;
   final bool compact;
+  final BorderRadius borderRadius;
 
   @override
   Widget build(BuildContext context) {
@@ -35,9 +37,8 @@ class DiscountBadge extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: padH, vertical: padV),
       decoration: BoxDecoration(
-        gradient: AppColors.goldBadgeGradient,
-        borderRadius: BorderRadius.circular(Radii.pill),
-        boxShadow: AppColors.yellowGlowShadow,
+        color: AppColors.brandYellow,
+        borderRadius: borderRadius,
       ),
       child: Text(
         text,

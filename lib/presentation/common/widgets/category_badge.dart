@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/pressable.dart';
 
 /// Color & icon styling for Sri Lankan bank offer categories (parity with web).
@@ -164,7 +165,7 @@ class CategoryBadgeTile extends StatelessWidget {
               height: 52,
               decoration: BoxDecoration(
                 color: bg,
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(Radii.lg),
                 border: Border.all(
                   color: isAll ? borderColor : fg.withValues(alpha: 0.22),
                   width: 1,

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_map/flutter_map.dart';
-import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -16,6 +15,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/offer_labels.dart';
 import '../../../domain/entities/bank_offer.dart';
 import '../../../domain/entities/location.dart';
+import '../../../domain/entities/validity_period.dart';
 import '../../../domain/repositories/offer_repository.dart';
 import '../../../domain/repositories/user_repository.dart';
 import '../../common/widgets/discount_badge.dart';
@@ -276,8 +276,6 @@ class OfferDetailContent extends StatelessWidget {
   /// Overridable for tests.
   final DateTime? now;
 
-  static final _currency = NumberFormat('#,##0', 'en_US');
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -313,10 +311,26 @@ class OfferDetailContent extends StatelessWidget {
       ...OfferSemantics.capStatements(terms),
     ];
 
+    final instalments =
+        OfferPresentation.zeroMonths(l10n, offer) ??
+        offer.installmentPlans?.map((p) => p.description).join(', ');
+    final phone = OfferSemantics.phoneNumbers(offer).firstOrNull;
+    final sourceUrl = _safeUrl(offer.sourceUrl);
+
     return ListView(
       scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
+        // Capped so the offer itself stays on the first screen on wide devices.
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 240),
+          child: OfferImage(
+          imageUrl: offer.featuredImage ?? offer.images.firstOrNull,
+          semanticLabel:
+              '${offer.merchantName.isNotEmpty ? offer.merchantName : offer.title} promotion image',
+          ),
+        ),
+        const SizedBox(height: 16),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -400,48 +414,75 @@ class OfferDetailContent extends StatelessWidget {
             );
           },
         ),
-        const SizedBox(height: 12),
-        OfferImage(
-          imageUrl: offer.featuredImage ?? offer.images.firstOrNull,
-          semanticLabel:
-              '${offer.merchantName.isNotEmpty ? offer.merchantName : offer.title} promotion image',
-        ),
-
-        if (offer.minTransaction != null ||
-            offer.maxTransaction != null ||
-            (offer.installmentPlans?.isNotEmpty ?? false) ||
-            statedLimits.isNotEmpty)
-          _Section(
-            title: l10n.text('detailTerms'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (offer.minTransaction != null)
-                  _Fact(
-                    l10n.text('detailMinTransaction'),
-                    'LKR ${_currency.format(offer.minTransaction)}',
-                  ),
-                if (offer.maxTransaction != null)
-                  _Fact(
-                    l10n.text('detailMaxTransaction'),
-                    'LKR ${_currency.format(offer.maxTransaction)}',
-                  ),
-                if (offer.installmentPlans?.isNotEmpty ?? false) ...[
-                  const SizedBox(height: 6),
-                  for (final plan in offer.installmentPlans!)
-                    _Bullet(plan.description),
-                ],
-                if (statedLimits.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    l10n.text('detailFromTerms'),
-                    style: TextStyle(color: secondary, fontSize: 12.5),
-                  ),
-                  for (final line in statedLimits) _Bullet('“$line”'),
-                ],
+        _Section(
+          title: l10n.text('detailKeyFacts'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (label, value) in [
+                (
+                  l10n.text('detailMinTransaction'),
+                  OfferPresentation.lkr(offer.minTransaction),
+                ),
+                (
+                  l10n.text('detailMaxTransaction'),
+                  OfferPresentation.lkr(offer.maxTransaction),
+                ),
+                (l10n.text('detailInstallments'), instalments),
+                (
+                  l10n.text('detailValidFrom'),
+                  offer.validity.validFrom.isAtSameMomentAs(
+                        ValidityPeriod.unknownStartSentinel,
+                      )
+                      ? null
+                      : OfferPresentation.formatDate(
+                        offer.validity.validFrom,
+                        l10n.locale,
+                      ),
+                ),
+              ])
+                if (value != null && value.isNotEmpty) _Fact(label, value),
+              _Fact(
+                l10n.validUntil,
+                validity.text,
+                valueColor: validity.color(isDark),
+              ),
+              if (statedLimits.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  l10n.text('detailFromTerms'),
+                  style: TextStyle(color: secondary, fontSize: 12.5),
+                ),
+                for (final line in statedLimits) _Bullet('“$line”'),
               ],
-            ),
+            ],
           ),
+        ),
+        if (sourceUrl != null || phone != null) const SizedBox(height: 16),
+        if (sourceUrl != null)
+          FilledButton.icon(
+            onPressed:
+                () => launchUrl(sourceUrl, mode: LaunchMode.externalApplication),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+            ),
+            icon: const Icon(Icons.open_in_new, size: 18),
+            label: Text(l10n.text('detailViewSource')),
+          ),
+        if (phone != null) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed:
+                () => launchUrl(
+                  Uri(scheme: 'tel', path: phone.replaceAll(' ', '')),
+                ),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+            ),
+            icon: const Icon(Icons.phone_outlined, size: 18),
+            label: Text(l10n.format('detailCall', {'phone': phone})),
+          ),
+        ],
 
         // Location is a primary decision field for consumers. Keep the scope
         // and verified branch names near the offer header so they are built in
@@ -525,17 +566,6 @@ class OfferDetailContent extends StatelessWidget {
         ),
 
         _Section(
-          title: l10n.validUntil,
-          child: Text(
-            validity.text,
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: validity.color(isDark),
-            ),
-          ),
-        ),
-
-        _Section(
           title: l10n.text('detailEligibility'),
           child: _eligibility(l10n, secondary),
         ),
@@ -557,18 +587,6 @@ class OfferDetailContent extends StatelessWidget {
           ),
         ],
 
-        if (_safeUrl(offer.sourceUrl) != null) ...[
-          const SizedBox(height: 24),
-          OutlinedButton.icon(
-            onPressed:
-                () => launchUrl(
-                  _safeUrl(offer.sourceUrl)!,
-                  mode: LaunchMode.externalApplication,
-                ),
-            icon: const Icon(Icons.open_in_new, size: 18),
-            label: Text(l10n.text('detailViewSource')),
-          ),
-        ],
       ],
     );
   }
@@ -673,26 +691,33 @@ class _Section extends StatelessWidget {
 }
 
 class _Fact extends StatelessWidget {
-  const _Fact(this.label, this.value);
+  const _Fact(this.label, this.value, {this.valueColor});
 
   final String label;
   final String value;
+  final Color? valueColor;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 4),
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 10),
+    decoration: BoxDecoration(
+      border: Border(
+        bottom: BorderSide(color: Theme.of(context).dividerColor),
+      ),
+    ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(child: Text(label)),
         const SizedBox(width: 12),
-        Flexible(
+        Expanded(
           child: Text(
             value,
             textAlign: TextAlign.end,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w600,
               fontFeatures: AppTextStyles.tabularFeatures,
+              color: valueColor,
             ),
           ),
         ),
@@ -776,7 +801,7 @@ class _OfferLocationMap extends StatelessWidget {
     ];
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(8),
       child: SizedBox(
         height: 180,
         child: FlutterMap(

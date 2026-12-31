@@ -162,7 +162,7 @@ class _BankCardPreferencesScreenState extends State<BankCardPreferencesScreen> {
                                   AppColors.brandRedDark,
                                 ],
                               ),
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(8),
                               boxShadow: [
                                 BoxShadow(
                                   color: AppColors.brandRed.withValues(alpha: 0.25),
@@ -196,7 +196,7 @@ class _BankCardPreferencesScreenState extends State<BankCardPreferencesScreen> {
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                       decoration: BoxDecoration(
                                         color: Colors.white.withValues(alpha: 0.18),
-                                        borderRadius: BorderRadius.circular(10),
+                                        borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: const Text(
                                         'LOCAL ONLY',

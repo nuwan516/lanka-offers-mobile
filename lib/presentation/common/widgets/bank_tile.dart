@@ -91,7 +91,7 @@ class BankTile extends StatelessWidget {
                             isDark
                                 ? AppColors.dSurfaceHigh
                                 : AppColors.lSurfaceHigh,
-                        borderRadius: BorderRadius.circular(Radii.pill),
+                        borderRadius: BorderRadius.circular(Radii.chip),
                       ),
                       child: Text(
                         '$count',

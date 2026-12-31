@@ -9,6 +9,8 @@ import 'package:lanka_offers/core/semantics/offer_semantics.dart';
 import 'package:lanka_offers/core/services/language_service.dart';
 import 'package:lanka_offers/core/services/location_service.dart';
 import 'package:lanka_offers/domain/entities/bank_offer.dart';
+import 'package:lanka_offers/domain/entities/contact_info.dart';
+import 'package:lanka_offers/domain/entities/installment_plan.dart';
 import 'package:lanka_offers/domain/entities/bank_summary.dart';
 import 'package:lanka_offers/domain/entities/card_eligibility.dart';
 import 'package:lanka_offers/domain/entities/location.dart';
@@ -40,6 +42,8 @@ BankOffer testOffer({
   double? minTransaction,
   double? maxTransaction,
   List<String> applicableCards = const ['Credit Card'],
+  List<InstallmentPlan>? installmentPlans,
+  String? phone,
 }) {
   final until = validUntil ?? DateTime.now().add(const Duration(days: 365));
   return BankOffer(
@@ -90,6 +94,8 @@ BankOffer testOffer({
     distanceKm: distanceKm,
     minTransaction: minTransaction,
     maxTransaction: maxTransaction,
+    installmentPlans: installmentPlans,
+    contact: phone == null ? null : ContactInfo(phone: [phone]),
   );
 }
 

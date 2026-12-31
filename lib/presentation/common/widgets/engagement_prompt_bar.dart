@@ -59,7 +59,7 @@ class EngagementPromptBar extends StatelessWidget {
               height: 40,
               decoration: BoxDecoration(
                 color: AppColors.brandYellow,
-                borderRadius: BorderRadius.circular(Radii.pill),
+                borderRadius: BorderRadius.circular(Radii.chip),
               ),
               child: const Icon(
                 Icons.thumb_up_alt_rounded,
@@ -110,7 +110,7 @@ class EngagementPromptBar extends StatelessWidget {
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(Radii.pill),
+                  borderRadius: BorderRadius.circular(Radii.chip),
                 ),
               ),
               child: Text(

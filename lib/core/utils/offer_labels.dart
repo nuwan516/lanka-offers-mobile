@@ -32,17 +32,26 @@ String displayOfferTitle({
   String? merchantName,
 }) {
   final cleanedTitle = title.trim();
-  if (cleanedTitle.isNotEmpty && !isJunkOfferLabel(cleanedTitle)) {
+  // Some banks title an offer with only the shop's name; the description says
+  // what it is.
+  final merchantOnly =
+      cleanedTitle.toLowerCase() == (merchantName ?? '').trim().toLowerCase();
+  if (cleanedTitle.isNotEmpty &&
+      !merchantOnly &&
+      !isJunkOfferLabel(cleanedTitle)) {
     return cleanedTitle;
   }
 
   final desc = (description ?? '').trim();
   if (desc.isNotEmpty) {
     final first = desc.split(RegExp(r'(?<=[.!?])\s+|Offer valid on ', caseSensitive: false)).first.trim();
-    if (first.isNotEmpty && !isJunkOfferLabel(first)) {
+    if (RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(first) &&
+        !isJunkOfferLabel(first)) {
       return first.length <= 140 ? first : '${first.substring(0, 137).trim()}…';
     }
   }
+
+  if (merchantOnly && !isJunkOfferLabel(cleanedTitle)) return cleanedTitle;
 
   final merchant = (merchantName ?? '').trim();
   if (merchant.isNotEmpty && !isJunkOfferLabel(merchant)) {

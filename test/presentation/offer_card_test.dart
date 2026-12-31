@@ -181,7 +181,11 @@ void main() {
       await pumpCard(tester, OfferCard(offer: testOffer(bankCode: 'hnb')));
 
       expect(find.text('Hatton National Bank'), findsOneWidget);
-      expect(find.text('HNB'), findsOneWidget); // monogram only, no logo asset
+      // The bundled logo stands in for the monogram.
+      expect(
+        find.image(const AssetImage('assets/banks/hnb.png')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('online and island-wide offers are named as such', (

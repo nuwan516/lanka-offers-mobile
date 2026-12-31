@@ -118,14 +118,8 @@ abstract final class AppColors {
   static const LinearGradient heroWarmGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFC8102E), Color(0xFFEA580C), Color(0xFFF59E0B)],
-  );
-
-  /// Gold badge fill with depth, used by discount badges and banner chips.
-  static const LinearGradient goldBadgeGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [brandYellow, Color(0xFFEAB308)],
+    colors: [Color(0xFF4A0510), brandRed, Color(0xFFE85D04)],
+    stops: [0, 0.46, 1],
   );
 
   static List<BoxShadow> cardShadow = [
@@ -133,21 +127,6 @@ abstract final class AppColors {
       color: Colors.black.withValues(alpha: 0.04),
       blurRadius: 8,
       offset: const Offset(0, 2),
-    ),
-  ];
-
-  static List<BoxShadow> redGlowShadow = [
-    BoxShadow(
-      color: brandRed.withValues(alpha: 0.18),
-      blurRadius: 16,
-      offset: const Offset(0, 6),
-    ),
-  ];
-  static List<BoxShadow> yellowGlowShadow = [
-    BoxShadow(
-      color: brandYellow.withValues(alpha: 0.35),
-      blurRadius: 10,
-      offset: const Offset(0, 3),
     ),
   ];
 

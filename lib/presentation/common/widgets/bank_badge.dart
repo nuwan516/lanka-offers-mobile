@@ -56,34 +56,37 @@ class BankBadge extends StatelessWidget {
       bankName: bankName,
       logoUrl: logoUrl,
       foreground: fg,
-      soft: isDark
-          ? AppColors.primary.withValues(alpha: 0.25)
-          : AppColors.primarySoft,
+      soft:
+          isDark
+              ? AppColors.primary.withValues(alpha: 0.25)
+              : AppColors.primarySoft,
     );
 
-    final content = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ExcludeSemantics(child: mark),
-        if (!compact) ...[
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12.5,
-                color:
-                    isDark
-                        ? AppColors.darkTextSecondary
-                        : AppColors.textSecondary,
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
+    // Alone, the mark can shrink to fit a chip's small avatar slot.
+    final content =
+        compact
+            ? ExcludeSemantics(child: mark)
+            : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ExcludeSemantics(child: mark),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color:
+                          isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            );
 
     return Semantics(
       label: name,

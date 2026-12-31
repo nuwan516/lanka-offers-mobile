@@ -224,7 +224,7 @@ abstract final class AppTheme {
           alpha: isDark ? 0.35 : 1,
         ),
         indicatorShape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.pill),
+          borderRadius: BorderRadius.circular(Radii.chip),
         ),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
@@ -255,7 +255,7 @@ abstract final class AppTheme {
         checkmarkColor: AppColors.brandRed,
         side: BorderSide(color: border, width: 0.8),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.pill),
+          borderRadius: BorderRadius.circular(Radii.chip),
         ),
         labelStyle: textTheme.labelLarge?.copyWith(fontSize: 13),
         secondaryLabelStyle: textTheme.labelLarge?.copyWith(

@@ -20,7 +20,7 @@ class AppDimensions {
   static const double radiusM = Radii.md;
   static const double radiusL = Radii.lg;
   static const double radiusXL = Radii.xl;
-  static const double radiusCircular = Radii.pill;
+  static const double radiusCircular = Radii.chip;
 
   // Icon Sizes
   static const double iconXS = 16.0;

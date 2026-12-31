@@ -50,7 +50,7 @@ class SavedOffersScreen extends StatelessWidget {
                           height: 72,
                           decoration: BoxDecoration(
                             color: AppColors.accent.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(Radii.pill),
+                            borderRadius: BorderRadius.circular(Radii.chip),
                           ),
                           child: const Icon(
                             Icons.bookmark_border_rounded,
@@ -86,7 +86,7 @@ class SavedOffersScreen extends StatelessWidget {
                                 isDark
                                     ? AppColors.dSurfaceHigh
                                     : AppColors.lSurfaceHigh,
-                            borderRadius: BorderRadius.circular(Radii.pill),
+                            borderRadius: BorderRadius.circular(Radii.chip),
                           ),
                           child: Text(
                             l10n.text('storedOnDevice'),

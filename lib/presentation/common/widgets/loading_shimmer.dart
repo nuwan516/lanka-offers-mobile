@@ -52,7 +52,7 @@ class LoadingShimmer extends StatelessWidget {
               height: 160,
               decoration: BoxDecoration(
                 color: baseColor,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(8),
               ),
             ),
           ),
@@ -74,7 +74,7 @@ class LoadingShimmer extends StatelessWidget {
                       height: 36,
                       decoration: BoxDecoration(
                         color: baseColor,
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                     ),
                   ),
@@ -117,7 +117,7 @@ class LoadingShimmer extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkSurface : Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: isDark ? AppColors.darkBorder : AppColors.border,
           width: 0.8,

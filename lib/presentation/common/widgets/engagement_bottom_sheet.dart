@@ -115,7 +115,7 @@ class _FeedbackSheetState extends State<_FeedbackSheet> {
                   height: 52,
                   decoration: BoxDecoration(
                     color: AppColors.brandYellow,
-                    borderRadius: BorderRadius.circular(Radii.pill),
+                    borderRadius: BorderRadius.circular(Radii.chip),
                   ),
                   child: const Icon(
                     Icons.rate_review_rounded,

@@ -396,9 +396,7 @@ class ApiOffersDataSource {
 
   List<InstallmentPlan> _deriveInstallmentPlansFromText(String blob) {
     if (blob.trim().isEmpty) return const [];
-    final zeroInterest =
-        RegExp(r'\b0\s*%').hasMatch(blob) ||
-        RegExp(r'\binterest[\s-]?free\b', caseSensitive: false).hasMatch(blob);
+    final zeroInterest = OfferSemantics.zeroInterest.hasMatch(blob);
     final months = <int>{};
     final patterns = [
       RegExp(r'\bup\s*to\s*0?(\d{1,2})\s*months?\b', caseSensitive: false),

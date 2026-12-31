@@ -177,7 +177,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       height: 64,
                       decoration: BoxDecoration(
                         color: AppColors.brandRed.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Icon(
                         Icons.notifications_none_rounded,
@@ -268,7 +268,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                   padding: const EdgeInsets.only(right: 18),
                                   decoration: BoxDecoration(
                                     color: AppColors.brandRed.withValues(alpha: 0.14),
-                                    borderRadius: BorderRadius.circular(18),
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: const Icon(
                                     Icons.delete_outline,
@@ -284,7 +284,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                               : AppColors.lSurface)
                                           : AppColors.brandRed.withValues(alpha: 0.07),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(18),
+                                    borderRadius: BorderRadius.circular(8),
                                     side: BorderSide(
                                       color:
                                           n.read
