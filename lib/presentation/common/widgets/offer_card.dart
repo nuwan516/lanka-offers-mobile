@@ -26,12 +26,16 @@ class OfferCard extends StatefulWidget {
     this.compact = false,
     this.contextOffers,
     this.initialIndex,
+    this.branchAddress,
   });
 
   final BankOffer offer;
   final bool compact;
   final List<BankOffer>? contextOffers;
   final int? initialIndex;
+
+  /// Address of the branch the distance was measured to, on nearby lists.
+  final String? branchAddress;
 
   @override
   State<OfferCard> createState() => _OfferCardState();
@@ -89,9 +93,6 @@ class _OfferCardState extends State<OfferCard> {
     );
   }
 
-  static String _distance(double km) =>
-      km < 1 ? '${(km * 1000).round()} m' : '${km.toStringAsFixed(1)} km';
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -141,7 +142,14 @@ class _OfferCardState extends State<OfferCard> {
     ];
     final near =
         offer.distanceKm != null && OfferSemantics.hasConfirmedBranch(offer);
-    final place = near ? _distance(offer.distanceKm!) : location;
+    final place =
+        near
+            ? [
+              OfferPresentation.distance(offer.distanceKm!),
+              if (widget.branchAddress?.isNotEmpty ?? false)
+                widget.branchAddress!,
+            ].join(' · ')
+            : location;
     final small = TextStyle(fontSize: 13, height: 1.4, color: secondary);
 
     return Semantics(
@@ -160,6 +168,7 @@ class _OfferCardState extends State<OfferCard> {
             color: isDark ? AppColors.dSurface : AppColors.lSurface,
             borderRadius: BorderRadius.circular(Radii.lg),
             border: Border.all(color: cardBorder, width: 1.0),
+            boxShadow: isDark ? null : AppColors.cardShadow,
           ),
           child: AnimatedScale(
             scale: _pressed ? 0.985 : 1.0,

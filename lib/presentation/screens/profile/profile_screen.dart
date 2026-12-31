@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/constants/storage_keys.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/services/location_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/pressable.dart';
@@ -55,67 +56,12 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBorder = isDark ? AppColors.dBorder : AppColors.lBorder;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.text('settingsNav'))),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         children: [
-          // Trust & Security Card
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: isDark ? AppColors.dSurface : AppColors.lSurface,
-              borderRadius: BorderRadius.circular(Radii.lg),
-              border: Border.all(color: cardBorder),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: AppColors.positive.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(Radii.md),
-                  ),
-                  child: const Icon(
-                    Icons.shield_rounded,
-                    color: AppColors.positive,
-                    size: 24,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        '100% Privacy & Local Storage',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Preferences and bookmarks stay on your phone. No tracking.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color:
-                              isDark
-                                  ? AppColors.dTextSecondary
-                                  : AppColors.lTextSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-
           _Header(l10n.preferences),
           _CardGroup(
             isDark: isDark,
@@ -124,24 +70,6 @@ class ProfileScreen extends StatelessWidget {
                 icon: Icons.credit_card_rounded,
                 title: l10n.text('myBanksCards'),
                 onTap: () => context.push('/preferences'),
-              ),
-              _Divider(isDark: isDark),
-              _SettingTile(
-                icon: Icons.category_outlined,
-                title: l10n.text('preferredCategories'),
-                subtitle: 'Coming in a future API update',
-              ),
-              _Divider(isDark: isDark),
-              _SettingTile(
-                icon: Icons.location_city_outlined,
-                title: l10n.text('preferredDistricts'),
-                subtitle: 'Coming in a future API update',
-              ),
-              _Divider(isDark: isDark),
-              _SettingTile(
-                icon: Icons.radar_rounded,
-                title: l10n.text('nearbyRadius'),
-                subtitle: '10 km',
               ),
             ],
           ),
@@ -164,7 +92,7 @@ class ProfileScreen extends StatelessWidget {
                 icon: Icons.location_on_outlined,
                 title: l10n.location,
                 subtitle: l10n.text('locationOffBody'),
-                onTap: () => getIt.get<SharedPreferences>(),
+                onTap: () => getIt<LocationService>().openAppSettings(),
               ),
               _Divider(isDark: isDark),
               _SettingTile(
@@ -196,23 +124,10 @@ class ProfileScreen extends StatelessWidget {
             isDark: isDark,
             children: [
               _SettingTile(
-                icon: Icons.flag_outlined,
-                title: l10n.text('reportOffer'),
-              ),
-              _Divider(isDark: isDark),
-              _SettingTile(
-                icon: Icons.feedback_outlined,
-                title: l10n.text('sendFeedback'),
-              ),
-              _Divider(isDark: isDark),
-              _SettingTile(
                 icon: Icons.privacy_tip_outlined,
                 title: l10n.privacyPolicy,
-              ),
-              _Divider(isDark: isDark),
-              _SettingTile(
-                icon: Icons.description_outlined,
-                title: l10n.termsOfService,
+                subtitle: l10n.text('privacyNotAccountsLabel'),
+                onTap: () => context.push('/privacy'),
               ),
               _Divider(isDark: isDark),
               _SettingTile(

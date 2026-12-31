@@ -55,77 +55,54 @@ class BankTile extends StatelessWidget {
             border: Border.all(color: border, width: 0.8),
             boxShadow: none || isDark ? null : AppColors.cardShadow,
           ),
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+          child: Row(
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  if (logoAsset != null)
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: Image.asset(
-                        logoAsset,
-                        width: 36,
-                        height: 28,
-                        fit: BoxFit.contain,
-                        errorBuilder:
-                            (_, __, ___) => _ShortPill(
-                              short: bank.short,
-                              isDark: isDark,
-                            ),
-                      ),
-                    )
-                  else
-                    _ShortPill(short: bank.short, isDark: isDark),
-                  if (count != null && count! > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color:
-                            isDark
-                                ? AppColors.dSurfaceHigh
-                                : AppColors.lSurfaceHigh,
-                        borderRadius: BorderRadius.circular(Radii.chip),
-                      ),
-                      child: Text(
-                        '$count',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: secondary,
-                        ),
+              Container(
+                width: 52,
+                height: 52,
+                padding: const EdgeInsets.all(7),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(Radii.md),
+                  border: Border.all(color: border, width: 0.8),
+                ),
+                child:
+                    logoAsset != null
+                        ? Image.asset(
+                          logoAsset,
+                          fit: BoxFit.contain,
+                          errorBuilder:
+                              (_, __, ___) =>
+                                  _ShortPill(short: bank.short, isDark: false),
+                        )
+                        : _ShortPill(short: bank.short, isDark: false),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      bank.localizedName(l10n.locale.languageCode),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        height: 1.3,
                       ),
                     ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                bank.localizedName(l10n.locale.languageCode),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                  height: 1.25,
+                    if (subtitle != null)
+                      Text(
+                        subtitle,
+                        style: TextStyle(fontSize: 13, color: secondary),
+                      ),
+                  ],
                 ),
               ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: secondary,
-                  ),
-                ),
-              ],
+              if (!none) Icon(Icons.chevron_right_rounded, color: secondary),
             ],
           ),
         ),

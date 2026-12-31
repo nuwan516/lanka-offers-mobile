@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/services/location_service.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../domain/repositories/offer_repository.dart';
 import '../../../domain/usecases/get_banks.dart';
 import '../../../domain/usecases/get_nearby_offers.dart';
@@ -101,6 +102,11 @@ class _ExploreHubState extends State<_ExploreHub> {
               width: double.infinity,
               child: SegmentedButton<ExploreSegment>(
                 showSelectedIcon: false,
+                style: SegmentedButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(Radii.md),
+                  ),
+                ),
                 segments: [
                   ButtonSegment(
                     value: ExploreSegment.browse,

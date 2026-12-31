@@ -9,11 +9,11 @@ abstract final class Gap {
   static const double screenH = 16;
 }
 
-/// Small corners shared with the web app. Circles are only for dots and pins.
+/// Corners shared with the web app. Circles are only for dots and counts.
 abstract final class Radii {
-  static const double sm = 4;
-  static const double md = 6;
-  static const double lg = 8;
-  static const double xl = 10;
-  static const double chip = 6;
+  static const double sm = 6;
+  static const double md = 8;
+  static const double lg = 12;
+  static const double xl = 16;
+  static const double chip = 8;
 }

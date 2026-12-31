@@ -6,6 +6,7 @@ import '../screens/main_navigation/main_navigation_screen.dart';
 import '../screens/offer_detail/offer_detail_screen.dart';
 import '../screens/search/search_screen.dart';
 import '../screens/explore/explore_screen.dart';
+import '../screens/privacy/privacy_screen.dart';
 import '../screens/preferences/bank_card_preferences_screen.dart';
 import '../screens/notifications/notifications_screen.dart';
 import '../screens/about/about_screen.dart';
@@ -61,6 +62,10 @@ final goRouter = GoRouter(
     GoRoute(
       path: '/about',
       builder: (context, state) => const AboutScreen(),
+    ),
+    GoRoute(
+      path: '/privacy',
+      builder: (context, state) => const PrivacyScreen(),
     ),
   ],
 );

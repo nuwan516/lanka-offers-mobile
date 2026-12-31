@@ -54,6 +54,9 @@ class OfferPresentation {
           ? null
           : 'LKR ${NumberFormat('#,##0', 'en_US').format(amount)}';
 
+  static String distance(double km) =>
+      km < 1 ? '${(km * 1000).round()} m' : '${km.toStringAsFixed(1)} km';
+
   static String formatDate(DateTime date, Locale locale) => DateFormat.yMMMd(
     locale.languageCode,
   ).format(OfferSemantics.colomboDate(date));

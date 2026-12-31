@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -10,6 +11,7 @@ import '../../../common/widgets/skeletons.dart';
 import '../../../common/widgets/offer_card.dart';
 import '../../../common/widgets/state_views.dart';
 import '../cubit/nearby_cubit.dart';
+import 'nearby_groups.dart';
 import 'nearby_map.dart';
 
 const List<double> _radii = [5, 10, 25, 50];
@@ -41,105 +43,126 @@ class _NearbyViewState extends State<NearbyView> {
         return Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+              padding: const EdgeInsets.only(bottom: 4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      FilledButton.tonalIcon(
-                        onPressed:
-                            state.status == NearbyStatus.locating
-                                ? null
-                                : cubit.useDeviceLocation,
-                        icon: const Icon(Icons.my_location, size: 18),
-                        label: Text(l10n.text('nearbyUseMyLocation')),
-                      ),
-                      Text(
-                        l10n.text('nearbyChooseCity'),
-                        style: TextStyle(color: secondary, fontSize: 12.5),
-                      ),
-                    ],
-                  ),
                   SizedBox(
                     height: 44,
-                    child: ListView(
+                    child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
-                      children: [
-                        for (final city in presetCities)
-                          Padding(
-                            padding: const EdgeInsetsDirectional.only(end: 8),
-                            child: ChoiceChip(
-                              label: Text(city.name!),
-                              selected:
-                                  !state.place.isDevice &&
-                                  state.place.name == city.name,
-                              onSelected: (_) => cubit.selectCity(city),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          ChoiceChip(
+                            avatar: Icon(
+                              Icons.my_location,
+                              size: 16,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
+                            showCheckmark: false,
+                            label: Text(l10n.text('nearbyUseMyLocation')),
+                            selected: state.place.isDevice,
+                            onSelected:
+                                state.status == NearbyStatus.locating
+                                    ? null
+                                    : (_) => cubit.useDeviceLocation(),
                           ),
-                      ],
+                          for (final city in presetCities)
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                start: 8,
+                              ),
+                              child: ChoiceChip(
+                                showCheckmark: false,
+                                label: Text(city.name!),
+                                selected:
+                                    !state.place.isDevice &&
+                                    state.place.name == city.name,
+                                onSelected: (_) => cubit.selectCity(city),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                   if (state.issue != LocationIssue.none)
-                    _IssueNotice(issue: state.issue),
-                  Row(
-                    children: [
-                      Text(
-                        l10n.text('nearbyRadius'),
-                        style: TextStyle(color: secondary, fontSize: 12.5),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: SizedBox(
-                          height: 40,
-                          child: ListView(
-                            scrollDirection: Axis.horizontal,
-                            children: [
-                              for (final r in _radii)
-                                Padding(
-                                  padding: const EdgeInsetsDirectional.only(
-                                    end: 8,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: _IssueNotice(issue: state.issue),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            state.status == NearbyStatus.loaded
+                                ? l10n.format('nearbyFound', {
+                                  'count': state.offers.length,
+                                  'radius': state.radiusKm.round(),
+                                  'place': place,
+                                })
+                                : '',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        PopupMenuButton<double>(
+                          tooltip: l10n.text('nearbyRadius'),
+                          initialValue: state.radiusKm,
+                          onSelected: cubit.setRadius,
+                          itemBuilder:
+                              (_) => [
+                                for (final r in _radii)
+                                  PopupMenuItem(
+                                    value: r,
+                                    child: Text('${r.round()} km'),
                                   ),
-                                  child: ChoiceChip(
-                                    label: Text('${r.round()} km'),
-                                    selected: state.radiusKm == r,
-                                    onSelected: (_) => cubit.setRadius(r),
+                              ],
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 14,
+                            ),
+                            child: Row(
+                              children: [
+                                Text(
+                                  '${state.radiusKm.round()} km',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                            ],
+                                const Icon(Icons.arrow_drop_down, size: 20),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                      SegmentedButton<bool>(
-                        showSelectedIcon: false,
-                        style: const ButtonStyle(
-                          visualDensity: VisualDensity.compact,
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                            foregroundColor:
+                                Theme.of(context).colorScheme.primary,
+                          ),
+                          onPressed: () => setState(() => _showMap = !_showMap),
+                          icon: Icon(
+                            _showMap ? Icons.list : Icons.map_outlined,
+                            size: 20,
+                          ),
+                          label: Text(
+                            l10n.text(_showMap ? 'viewList' : 'viewMap'),
+                          ),
                         ),
-                        segments: [
-                          ButtonSegment(
-                            value: false,
-                            icon: const Icon(Icons.list, size: 18),
-                            tooltip: l10n.text('viewList'),
-                          ),
-                          ButtonSegment(
-                            value: true,
-                            icon: const Icon(Icons.map_outlined, size: 18),
-                            tooltip: l10n.text('viewMap'),
-                          ),
-                        ],
-                        selected: {_showMap},
-                        onSelectionChanged:
-                            (s) => setState(() => _showMap = s.first),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
-            Expanded(child: _results(context, state, place, l10n, secondary)),
+            Expanded(child: _results(context, state, l10n, secondary)),
           ],
         );
       },
@@ -149,7 +172,6 @@ class _NearbyViewState extends State<NearbyView> {
   Widget _results(
     BuildContext context,
     NearbyState state,
-    String place,
     AppLocalizations l10n,
     Color secondary,
   ) {
@@ -171,29 +193,47 @@ class _NearbyViewState extends State<NearbyView> {
         if (_showMap) {
           return NearbyMap(
             place: state.place,
+            radiusKm: state.radiusKm,
             offers: state.offers.where(OfferSemantics.canShowOnMap).toList(),
           );
         }
+        final groups = groupByDistance(state.offers);
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                l10n.format('nearbyFound', {
-                  'count': state.offers.length,
-                  'radius': state.radiusKm.round(),
-                  'place': place,
-                }),
-                style: TextStyle(color: secondary),
+            for (final (i, group) in groups.indexed) ...[
+              Padding(
+                padding: EdgeInsets.only(top: i == 0 ? 0 : 16, bottom: 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          _groupTitle(l10n, group),
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${group.offers.length}',
+                      style: TextStyle(color: secondary),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            for (var i = 0; i < state.offers.length; i++)
-              OfferCard(
-                offer: state.offers[i],
-                contextOffers: state.offers,
-                initialIndex: i,
-              ),
+              for (final offer in group.offers)
+                OfferCard(
+                  offer: offer,
+                  contextOffers: state.offers,
+                  branchAddress:
+                      branchesFrom(
+                        LatLng(state.place.latitude, state.place.longitude),
+                        offer,
+                      ).firstOrNull?.address,
+                ),
+            ],
             const SizedBox(height: 8),
             Text(
               l10n.text('nearbyNote'),
@@ -208,6 +248,15 @@ class _NearbyViewState extends State<NearbyView> {
         );
     }
   }
+}
+
+String _groupTitle(AppLocalizations l10n, DistanceGroup group) {
+  final from = group.fromKm?.round();
+  final to = group.toKm?.round();
+  if (from == null) return l10n.text('nearbyAreaGroup');
+  if (to == null) return l10n.format('nearbyBeyond', {'km': from});
+  if (from == 0) return l10n.format('nearbyWithin', {'km': to});
+  return l10n.format('nearbyBetween', {'from': from, 'to': to});
 }
 
 class _IssueNotice extends StatelessWidget {

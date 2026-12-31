@@ -78,6 +78,38 @@ const Map<String, Map<String, String>> redesignStrings = {
     'locationAreaOnly': 'Area only: {area}',
     'detailAreaOnly':
         'The bank gave only an area, not a branch address, so no map pin is shown.',
+    'nearbyWithin': 'Within {km} km',
+    'nearbyBetween': '{from}–{to} km',
+    'nearbyBeyond': 'More than {km} km',
+    'nearbyAreaGroup': 'Area known, branch not confirmed',
+    'privacySummaryBody':
+        'Lanka Offers is a consumer discovery service for Sri Lankan bank card offers. We do not require registration. Preferences you set stay on your device.',
+    'privacyUpdated': 'Last updated: December 2026',
+    'privacyNotCollectTitle': 'What we do not do',
+    'privacyNotAccounts':
+        'We do not create consumer accounts or ask for your name, email, or national ID to browse offers.',
+    'privacyNotAccountsLabel': 'No account needed',
+    'privacyNotProfiling':
+        'We do not build personal advertising profiles from your browsing.',
+    'privacyNotProfilingLabel': 'No advertising profile',
+    'privacyNotSell': 'We do not sell personal data.',
+    'privacyNotSellLabel': 'No sale of data',
+    'privacyCollectTitle': 'What we may process',
+    'privacyCollectLocal':
+        'On-device preferences such as language, saved offers, deal alerts, and optional card preferences (stored on this phone only).',
+    'privacyCollectLocalLabel': 'Settings on your device',
+    'privacyCollectDevice':
+        'Optional anonymous push device tokens if you enable notifications, used only to deliver campaign messages you can turn off.',
+    'privacyCollectDeviceLabel': 'Notification token',
+    'privacyCollectAggregate':
+        'Aggregate, non-identifying traffic and reliability metrics (for example request counts) to keep the service running.',
+    'privacyCollectAggregateLabel': 'Service measurements',
+    'privacyLocationTitle': 'Location',
+    'privacyLocationBody':
+        'Nearby discovery uses your device location only while you use that feature, to find verified offer branches near you. Location is not used to create a personal profile.',
+    'privacyContactTitle': 'Questions',
+    'privacyContactBody':
+        'If you have privacy questions about Lanka Offers, contact the operators through the official Lanka Offers channels published on our website.',
   },
   'si': {
     'zeroInstallments': 'මාස {months}කට 0% වාරික',
@@ -155,6 +187,37 @@ const Map<String, Map<String, String>> redesignStrings = {
     'locationAreaOnly': 'ප්‍රදේශය පමණි: {area}',
     'detailAreaOnly':
         'බැංකුව ලබා දී ඇත්තේ ප්‍රදේශයක් පමණි, ශාඛා ලිපිනයක් නොවේ; එබැවින් සිතියම් සලකුණක් නොපෙන්වයි.',
+    'nearbyWithin': 'කි.මී. {km}ක් ඇතුළත',
+    'nearbyBetween': 'කි.මී. {from}–{to}',
+    'nearbyBeyond': 'කි.මී. {km}කට වඩා දුර',
+    'nearbyAreaGroup': 'ප්‍රදේශය දනී, ශාඛාව තහවුරු කර නැත',
+    'privacySummaryBody':
+        'Lanka Offers ශ්‍රී ලංකා බැංකු කාඩ්පත් දීමනා සොයා ගැනීමේ අඩවියකි. ලියාපදිංචිය අවශ්‍ය නොවේ. ඔබේ මනාපයන් උපාංගයේම තබා ගනී.',
+    'privacyUpdated': 'අවසන් යාවත්කාලීනය: 2026 දෙසැම්බර්',
+    'privacyNotCollectTitle': 'අප නොකරන දේ',
+    'privacyNotAccounts':
+        'දීමනා බැලීමට පාරිභෝගික ගිණුම් හෝ නම/ඊමේල්/ජාතික හැඳුනුම්පත ඉල්ලන්නේ නැත.',
+    'privacyNotAccountsLabel': 'ගිණුමක් අවශ්‍ය නැත',
+    'privacyNotProfiling': 'ඔබේ ගවේෂණයෙන් පුද්ගලික දැන්වීම් පැතිකඩ නොසාදයි.',
+    'privacyNotProfilingLabel': 'දැන්වීම් පැතිකඩක් නැත',
+    'privacyNotSell': 'පුද්ගලික දත්ත අලෙවි නොකරයි.',
+    'privacyNotSellLabel': 'දත්ත අලෙවියක් නැත',
+    'privacyCollectTitle': 'අප භාවිතා කළ හැකි දත්ත',
+    'privacyCollectLocal':
+        'භාෂාව, සුරැකි දීමනා සහ විකල්ප කාඩ්පත් මනාපයන් වැනි උපාංගයේ පමණක් තබන සැකසුම්.',
+    'privacyCollectLocalLabel': 'ඔබේ උපාංගයේ සැකසුම්',
+    'privacyCollectDevice':
+        'දැනුම්දීම් සක්‍රිය කළහොත් නිර්නාමික උපාංග ටෝකන (පණිවිඩ යැවීමට පමණි).',
+    'privacyCollectDeviceLabel': 'දැනුම්දීම් ටෝකනය',
+    'privacyCollectAggregate':
+        'සේවාව පවත්වා ගැනීමට සමස්ත, හඳුනා නොගන්නා තදබද මිනුම්.',
+    'privacyCollectAggregateLabel': 'සේවා මිනුම්',
+    'privacyLocationTitle': 'ස්ථානය',
+    'privacyLocationBody':
+        'අසල ගවේෂණය භාවිතා කරන විට පමණක් උපාංග ස්ථානය භාවිතා කරයි. පුද්ගලික පැතිකඩක් සඳහා නොවේ.',
+    'privacyContactTitle': 'විමසීම්',
+    'privacyContactBody':
+        'පෞද්ගලිකත්ව ප්‍රශ්න සඳහා අඩවියේ ප්‍රකාශිත Lanka Offers නාලිකා හරහා සම්බන්ධ වන්න.',
   },
   'ta': {
     'zeroInstallments': '{months} மாதங்களுக்கு 0% தவணை',
@@ -234,5 +297,37 @@ const Map<String, Map<String, String>> redesignStrings = {
     'locationAreaOnly': 'பகுதி மட்டும்: {area}',
     'detailAreaOnly':
         'வங்கி பகுதியை மட்டுமே குறிப்பிட்டது, கிளை முகவரியை அல்ல; எனவே வரைபடக் குறி காட்டப்படவில்லை.',
+    'nearbyWithin': '{km} கி.மீ.க்குள்',
+    'nearbyBetween': '{from}–{to} கி.மீ.',
+    'nearbyBeyond': '{km} கி.மீ.க்கு மேல்',
+    'nearbyAreaGroup': 'பகுதி தெரியும், கிளை உறுதிப்படுத்தப்படவில்லை',
+    'privacySummaryBody':
+        'Lanka Offers இலங்கை வங்கி அட்டை சலுகைகளைக் கண்டறியும் தளம். பதிவு தேவையில்லை. உங்கள் விருப்பங்கள் சாதனத்திலேயே இருக்கும்.',
+    'privacyUpdated': 'கடைசியாக புதுப்பிக்கப்பட்டது: டிசம்பர் 2026',
+    'privacyNotCollectTitle': 'நாங்கள் செய்யாதவை',
+    'privacyNotAccounts':
+        'சலுகைகளைப் பார்க்க நுகர்வோர் கணக்கு அல்லது பெயர்/மின்னஞ்சல்/தேசிய அடையாளம் கேட்கமாட்டோம்.',
+    'privacyNotAccountsLabel': 'கணக்கு தேவையில்லை',
+    'privacyNotProfiling':
+        'உங்கள் உலாவலில் இருந்து தனிப்பட்ட விளம்பர சுயவிவரம் உருவாக்கமாட்டோம்.',
+    'privacyNotProfilingLabel': 'விளம்பர சுயவிவரம் இல்லை',
+    'privacyNotSell': 'தனிப்பட்ட தரவை விற்கமாட்டோம்.',
+    'privacyNotSellLabel': 'தரவு விற்பனை இல்லை',
+    'privacyCollectTitle': 'நாங்கள் செயலாக்கக்கூடியவை',
+    'privacyCollectLocal':
+        'மொழி, சேமித்த சலுகைகள், விருப்ப அட்டை விருப்பங்கள் போன்ற சாதன-மட்ட அமைப்புகள்.',
+    'privacyCollectLocalLabel': 'உங்கள் சாதன அமைப்புகள்',
+    'privacyCollectDevice':
+        'அறிவிப்புகளை இயக்கினால் பெயரில்லா சாதன டோக்கன்கள் (செய்தி அனுப்ப மட்டும்).',
+    'privacyCollectDeviceLabel': 'அறிவிப்பு டோக்கன்',
+    'privacyCollectAggregate':
+        'சேவையை இயக்க ஒட்டுமொத்த, அடையாளம் காட்டாத அளவீடுகள்.',
+    'privacyCollectAggregateLabel': 'சேவை அளவீடுகள்',
+    'privacyLocationTitle': 'இடம்',
+    'privacyLocationBody':
+        'அருகில் கண்டறிதல் அம்சத்தைப் பயன்படுத்தும்போது மட்டும் சாதன இடம் பயன்படும். தனிப்பட்ட சுயவிவரத்திற்கு அல்ல.',
+    'privacyContactTitle': 'கேள்விகள்',
+    'privacyContactBody':
+        'தனியுரிமை கேள்விகளுக்கு தளத்தில் வெளியிடப்பட்ட Lanka Offers தொடர்பு வழிகளைப் பயன்படுத்தவும்.',
   },
 };
