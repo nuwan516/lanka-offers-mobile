@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../common/widgets/engagement_prompt_bar.dart';
+import '../../common/widgets/seasonal_overlay.dart';
 import '../../routes/tab_navigation.dart';
 import '../explore/explore_screen.dart';
 import '../home/home_screen.dart';
@@ -66,15 +67,18 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
     return Scaffold(
       body: EngagementHost(
-        child: TweenAnimationBuilder<double>(
-          key: ValueKey(_currentIndex),
-          tween: Tween(begin: 0, end: 1),
-          duration:
-              MediaQuery.of(context).disableAnimations
-                  ? Duration.zero
-                  : const Duration(milliseconds: 200),
-          builder: (_, value, child) => Opacity(opacity: value, child: child),
-          child: _screens[_currentIndex],
+        child: SeasonalOverlay(
+          tab: _currentIndex,
+          child: TweenAnimationBuilder<double>(
+            key: ValueKey(_currentIndex),
+            tween: Tween(begin: 0, end: 1),
+            duration:
+                MediaQuery.of(context).disableAnimations
+                    ? Duration.zero
+                    : const Duration(milliseconds: 200),
+            builder: (_, value, child) => Opacity(opacity: value, child: child),
+            child: _screens[_currentIndex],
+          ),
         ),
       ),
       bottomNavigationBar: Container(

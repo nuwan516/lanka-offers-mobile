@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,7 @@ import '../../../core/constants/banks.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/semantics/offer_semantics.dart';
+import '../../../core/services/alerts_sync.dart';
 import '../../../core/services/engagement_survey_service.dart';
 import '../../../core/services/local_deals_alerts_store.dart';
 import '../../../core/theme/app_colors.dart';
@@ -17,8 +20,8 @@ import '../../../domain/repositories/user_repository.dart';
 import '../../common/widgets/bank_badge.dart';
 import '../../common/widgets/brand_logo.dart';
 import '../../common/widgets/category_badge.dart';
+import '../../common/widgets/engagement_bottom_sheet.dart';
 import '../../common/widgets/home_banner_carousel.dart';
-import '../../common/widgets/seasonal_overlay.dart';
 import '../../common/widgets/skeletons.dart';
 import '../../common/widgets/offer_card.dart';
 import '../../common/widgets/state_views.dart';
@@ -51,7 +54,7 @@ class _HomeViewState extends State<_HomeView> {
   @override
   void initState() {
     super.initState();
-    _refreshUnread();
+    _loadAlerts();
     _prepareLocalExperience();
   }
 
@@ -60,6 +63,13 @@ class _HomeViewState extends State<_HomeView> {
     await store.maintain();
     if (!mounted) return;
     setState(() => _unreadAlerts = store.unreadCount());
+  }
+
+  /// Alerts sent since the last visit count on the bell before it is opened.
+  Future<void> _loadAlerts() async {
+    await _refreshUnread();
+    await syncRemoteAlerts();
+    await _refreshUnread();
   }
 
   Future<void> _prepareLocalExperience() async {
@@ -94,38 +104,31 @@ class _HomeViewState extends State<_HomeView> {
             builder:
                 (context, setModalState) => SafeArea(
                   child: Padding(
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
                           l10n.text('surveyTitle'),
-                          style: Theme.of(context).textTheme.titleLarge,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w800),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
                         Text(l10n.text('surveyBody')),
-                        const SizedBox(height: 12),
-                        RadioGroup<String>(
-                          groupValue: response,
-                          onChanged:
-                              (value) => setModalState(() => response = value),
-                          child: Column(
-                            children: [
-                              for (final option in [
-                                'surveyShops',
-                                'surveyEvents',
-                                'surveyBoth',
-                                'surveyEnough',
-                              ])
-                                RadioListTile<String>(
-                                  value: option,
-                                  title: Text(l10n.text(option)),
-                                ),
-                            ],
-                          ),
-                        ),
                         const SizedBox(height: 16),
+                        for (final option in [
+                          'surveyShops',
+                          'surveyEvents',
+                          'surveyBoth',
+                          'surveyEnough',
+                        ])
+                          VoteOption(
+                            label: l10n.text(option),
+                            selected: response == option,
+                            onTap: () => setModalState(() => response = option),
+                          ),
+                        const SizedBox(height: 8),
                         FilledButton(
                           onPressed:
                               response == null
@@ -158,55 +161,45 @@ class _HomeViewState extends State<_HomeView> {
     final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      body: Stack(
-        children: [
-          SafeArea(
-            bottom: false,
-            child: BlocBuilder<HomeBloc, HomeState>(
-              builder: (context, state) {
-                return RefreshIndicator(
-                  color: AppColors.brandRed,
-                  onRefresh:
-                      () async =>
-                          context.read<HomeBloc>().add(RefreshHomeData()),
-                  child: CustomScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: _Header(
-                          isDark: isDark,
-                          l10n: l10n,
-                          unreadAlerts: _unreadAlerts,
-                          onNotificationsClosed: _refreshUnread,
-                          totalOffers:
-                              state is HomeLoaded
-                                  ? state.allOffers.length
-                                  : null,
-                        ),
-                      ),
-                      if (state is HomeLoaded)
-                        ..._loadedSlivers(context, state, l10n),
-                      if (state is HomeError)
-                        SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: LoadFailedView(
-                            onRetry:
-                                () => context.read<HomeBloc>().add(
-                                  LoadHomeData(),
-                                ),
-                          ),
-                        ),
-                      if (state is! HomeLoaded && state is! HomeError)
-                        const SliverToBoxAdapter(child: SkeletonFeed()),
-                      const SliverToBoxAdapter(child: SizedBox(height: 32)),
-                    ],
+      body: SafeArea(
+        bottom: false,
+        child: BlocBuilder<HomeBloc, HomeState>(
+          builder: (context, state) {
+            return RefreshIndicator(
+              color: AppColors.brandRed,
+              onRefresh:
+                  () async => context.read<HomeBloc>().add(RefreshHomeData()),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: _Header(
+                      isDark: isDark,
+                      l10n: l10n,
+                      unreadAlerts: _unreadAlerts,
+                      onNotificationsClosed: _refreshUnread,
+                      totalOffers:
+                          state is HomeLoaded ? state.allOffers.length : null,
+                    ),
                   ),
-                );
-              },
-            ),
-          ),
-          const Positioned.fill(child: SeasonalOverlay()),
-        ],
+                  if (state is HomeLoaded)
+                    ..._loadedSlivers(context, state, l10n),
+                  if (state is HomeError)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: LoadFailedView(
+                        onRetry:
+                            () => context.read<HomeBloc>().add(LoadHomeData()),
+                      ),
+                    ),
+                  if (state is! HomeLoaded && state is! HomeError)
+                    const SliverToBoxAdapter(child: SkeletonFeed()),
+                  const SliverToBoxAdapter(child: SizedBox(height: 32)),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -390,6 +383,30 @@ class _HomeViewState extends State<_HomeView> {
   }
 }
 
+/// Swings when the number of unread alerts goes up.
+class _RingingBell extends StatelessWidget {
+  const _RingingBell({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    key: ValueKey(count),
+    tween: Tween(begin: 0, end: 1),
+    duration:
+        count == 0 || MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 900),
+    builder:
+        (_, t, bell) => Transform.rotate(
+          angle: math.sin(t * math.pi * 5) * 0.3 * (1 - t),
+          alignment: const Alignment(0, -0.8),
+          child: bell,
+        ),
+    child: const Icon(Icons.notifications_outlined),
+  );
+}
+
 class _Header extends StatelessWidget {
   const _Header({
     required this.isDark,
@@ -452,9 +469,12 @@ class _Header extends StatelessWidget {
                   isLabelVisible: unreadAlerts > 0,
                   label: Text(
                     unreadAlerts > 9 ? '9+' : '$unreadAlerts',
-                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800),
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                  child: const Icon(Icons.notifications_outlined),
+                  child: _RingingBell(count: unreadAlerts),
                 ),
               ),
             ],
@@ -767,7 +787,8 @@ class _BankFilterChips extends StatelessWidget {
                   selectedColor: AppColors.brandRedSoft,
                   checkmarkColor: AppColors.brandRed,
                   labelStyle: TextStyle(
-                    fontWeight: FontWeight.w600,                    color:
+                    fontWeight: FontWeight.w600,
+                    color:
                         selected
                             ? AppColors.brandRed
                             : (none

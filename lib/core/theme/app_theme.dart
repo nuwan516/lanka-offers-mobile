@@ -58,12 +58,15 @@ abstract final class AppTheme {
             ? ThemeData.dark(useMaterial3: true)
             : ThemeData.light(useMaterial3: true);
 
-    final textTheme = GoogleFonts.schibstedGroteskTextTheme(base.textTheme).copyWith(
+    final textTheme = GoogleFonts.schibstedGroteskTextTheme(
+      base.textTheme,
+    ).copyWith(
       displayLarge: GoogleFonts.schibstedGrotesk(
         fontSize: 40,
         fontWeight: FontWeight.w700,
         letterSpacing: -1.0,
-        color: text,      ).copyWith(fontFamilyFallback: AppTextStyles.fontFallback),
+        color: text,
+      ).copyWith(fontFamilyFallback: AppTextStyles.fontFallback),
       headlineMedium: GoogleFonts.schibstedGrotesk(
         fontSize: 28,
         fontWeight: FontWeight.w700,
@@ -261,6 +264,7 @@ abstract final class AppTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: surfaceHigh,
+        actionTextColor: isDark ? AppColors.brandRedLight : AppColors.brandRed,
         contentTextStyle: textTheme.bodyLarge,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.md),

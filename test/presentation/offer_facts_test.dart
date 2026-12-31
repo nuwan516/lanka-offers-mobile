@@ -143,12 +143,11 @@ void main() {
     testWidgets('moves on by itself, and loops', (tester) async {
       await pump(tester);
       await tester.pump();
-      expect(find.text('First'), findsOneWidget);
+      expect(find.text('1 / 2'), findsOneWidget);
       await wait(tester);
-      expect(find.text('Second'), findsOneWidget);
-      expect(find.text('First'), findsNothing);
+      expect(find.text('2 / 2'), findsOneWidget);
       await wait(tester);
-      expect(find.text('First'), findsOneWidget);
+      expect(find.text('1 / 2'), findsOneWidget);
     });
 
     testWidgets('holds while touched', (tester) async {
@@ -158,11 +157,11 @@ void main() {
         tester.getCenter(find.byType(HomeBannerCarousel)),
       );
       await wait(tester);
-      expect(find.text('First'), findsOneWidget);
+      expect(find.text('1 / 2'), findsOneWidget);
       await finger.up();
       await tester.pump();
       await wait(tester);
-      expect(find.text('Second'), findsOneWidget);
+      expect(find.text('2 / 2'), findsOneWidget);
     });
 
     testWidgets('stays put when the device asks for reduced motion', (
@@ -170,7 +169,7 @@ void main() {
     ) async {
       await pump(tester, reduced: true);
       await wait(tester);
-      expect(find.text('First'), findsOneWidget);
+      expect(find.text('1 / 2'), findsOneWidget);
     });
   });
 }

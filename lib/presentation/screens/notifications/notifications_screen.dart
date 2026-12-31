@@ -1,12 +1,30 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/di/injection.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/services/alerts_sync.dart';
 import '../../../core/services/local_deals_alerts_store.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../data/datasources/remote/notifications_datasource.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../domain/entities/local_notification.dart';
+import '../../common/widgets/offer_presentation.dart';
+import '../../common/widgets/state_views.dart';
+import '../../routes/tab_navigation.dart';
+
+enum AlertAge { today, week, earlier }
+
+/// Which heading an alert sits under, by the phone's own calendar day.
+AlertAge alertAge(DateTime at, DateTime now) {
+  final local = at.toLocal();
+  if (!local.isBefore(DateTime(now.year, now.month, now.day))) {
+    return AlertAge.today;
+  }
+  return local.isBefore(DateTime(now.year, now.month, now.day - 6))
+      ? AlertAge.earlier
+      : AlertAge.week;
+}
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -16,7 +34,8 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  late Future<List<LocalNotification>> _future;
+  /// Null until the first load finishes.
+  List<LocalNotification>? _items;
   bool _unreadOnly = false;
 
   LocalDealsAlertsStore get _store => getIt<LocalDealsAlertsStore>();
@@ -24,439 +43,455 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   void initState() {
     super.initState();
-    _future = _load();
+    _load();
   }
 
-  Future<List<LocalNotification>> _load() async {
+  Future<void> _load() async {
     await _store.maintain();
-    try {
-      final remote = await getIt<NotificationsDataSource>().fetchNotifications();
-      await _store.mergeRemote(
-        remote
-            .map(
-              (n) => (
-                id: n.id,
-                title: n.title,
-                body: n.body,
-                imageUrl: n.imageUrl,
-                deepLink: n.deepLink,
-                sentAt: n.sentAt,
-              ),
-            )
-            .toList(),
-      );
-    } catch (_) {}
-    return _store.listActive();
+    await syncRemoteAlerts();
+    _show();
   }
 
-  Future<void> _refresh() async {
-    setState(() => _future = _load());
-    await _future;
+  void _show() {
+    if (mounted) setState(() => _items = _store.listActive());
   }
 
   Future<void> _open(LocalNotification item) async {
-    if (!item.read) await _store.markRead(item.id);
+    await _store.markRead(item.id);
+    _show();
     final link = item.href;
-    if (!mounted) return;
-    if (link == null || link.isEmpty) {
-      setState(() => _future = Future.value(_store.listActive()));
-      return;
-    }
-    if (link.startsWith('/offer/')) {
+    if (!mounted || link == null || !link.startsWith('/')) return;
+    if (link.startsWith('/offers/')) {
+      context.push('/offer/${link.split('/').last}');
+    } else if (link.startsWith('/offer/')) {
       context.push(link);
-    } else if (link.startsWith('/offers/')) {
-      final id = link.split('/').last;
-      context.push('/offer/$id');
-    } else if (link.startsWith('/')) {
-      context.go(link == '/' ? '/' : link);
+    } else {
+      context.go(link);
     }
-    setState(() => _future = Future.value(_store.listActive()));
   }
 
-  Future<void> _dismiss(LocalNotification item) async {
-    await _store.dismiss(item.id);
-    setState(() => _future = Future.value(_store.listActive()));
-  }
-
-  Future<void> _markAll() async {
-    await _store.markAllRead();
-    setState(() => _future = Future.value(_store.listActive()));
-  }
-
-  Future<void> _clearAll(AppLocalizations l10n) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder:
-          (ctx) => AlertDialog(
-            title: Text(l10n.text('clearAllAlerts')),
-            content: Text(l10n.text('clearAllAlertsConfirm')),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text(l10n.cancel),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: Text(l10n.text('clearAll')),
-              ),
-            ],
-          ),
+  Future<void> _remove(List<LocalNotification> removed, String message) async {
+    // Taken out at once: a swiped row must not be built again.
+    setState(
+      () => _items = _items?.where((n) => !removed.contains(n)).toList(),
     );
-    if (ok != true) return;
-    await _store.dismissAll();
-    setState(() => _future = Future.value(_store.listActive()));
-  }
-
-  String _typeLabel(AppLocalizations l10n, LocalNotificationType type) {
-    switch (type) {
-      case LocalNotificationType.dealAlert:
-        return l10n.text('dealAlertType');
-      case LocalNotificationType.nearby:
-        return l10n.text('nearbyAlertType');
-      case LocalNotificationType.system:
-        return l10n.text('systemAlertType');
+    for (final n in removed) {
+      await _store.dismiss(n.id);
     }
-  }
-
-  String _relativeTime(DateTime dt) {
-    final diff = DateTime.now().difference(dt.toLocal());
-    if (diff.inMinutes < 1) return 'Just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    if (diff.inDays < 7) return '${diff.inDays}d ago';
-    return dt.toLocal().toString().substring(0, 10);
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.text(message)),
+          persist: false,
+          action: SnackBarAction(
+            label: l10n.text('undo'),
+            onPressed: () async {
+              await _store.restore(removed);
+              _show();
+            },
+          ),
+        ),
+      );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final items = _items;
+    final unread = items?.where((n) => !n.read).length ?? 0;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.text('dealsAlerts')),
-        actions: [
-          IconButton(
-            tooltip: l10n.text('markAllRead'),
-            icon: const Icon(Icons.done_all),
-            onPressed: _markAll,
-          ),
-          IconButton(
-            tooltip: l10n.text('clearAll'),
-            icon: const Icon(Icons.delete_outline),
-            onPressed: () => _clearAll(l10n),
-          ),
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () => _refresh(),
-          ),
-        ],
-      ),
-      body: FutureBuilder<List<LocalNotification>>(
-        future: _future,
-        builder: (context, snap) {
-          if (snap.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final allItems = snap.data ?? const [];
-          final unreadCount = allItems.where((n) => !n.read).length;
-          final items =
-              _unreadOnly
-                  ? allItems.where((n) => !n.read).toList()
-                  : allItems;
-
-          if (allItems.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: AppColors.brandRed.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(
-                        Icons.notifications_none_rounded,
-                        size: 32,
-                        color: AppColors.brandRed,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      l10n.noNewNotifications,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      l10n.text('dealsAlertsEmptyHint'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color:
-                            isDark
-                                ? AppColors.dTextSecondary
-                                : AppColors.lTextSecondary,
-                      ),
-                    ),
-                  ],
-                ),
+        title: Row(
+          children: [
+            Flexible(
+              child: Text(
+                l10n.text('dealsAlerts'),
+                overflow: TextOverflow.ellipsis,
               ),
-            );
-          }
-
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: Row(
-                  children: [
-                    ChoiceChip(
-                      label: Text('All (${allItems.length})'),
-                      selected: !_unreadOnly,
-                      onSelected: (_) => setState(() => _unreadOnly = false),
-                    ),
-                    const SizedBox(width: 8),
-                    ChoiceChip(
-                      label: Text('Unread ($unreadCount)'),
-                      selected: _unreadOnly,
-                      onSelected: (_) => setState(() => _unreadOnly = true),
-                    ),
-                  ],
+            ),
+            if (unread > 0) ...[
+              const SizedBox(width: 10),
+              Text(
+                l10n.format('alertsNew', {'count': unread}),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.brandRed,
                 ),
-              ),
-              Expanded(
-                child:
-                    items.isEmpty
-                        ? Center(
-                          child: Text(
-                            'You are all caught up!',
-                            style: TextStyle(
-                              color:
-                                  isDark
-                                      ? AppColors.dTextSecondary
-                                      : AppColors.lTextSecondary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        )
-                        : RefreshIndicator(
-                          onRefresh: _refresh,
-                          child: ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-                            itemCount: items.length,
-                            separatorBuilder: (_, __) => const SizedBox(height: 12),
-                            itemBuilder: (context, i) {
-                              final n = items[i];
-                              final isOfferLink =
-                                  n.offerId != null ||
-                                  (n.href?.startsWith('/offer') ?? false);
-                              final hasImage =
-                                  n.imageUrl != null &&
-                                  n.imageUrl!.trim().isNotEmpty;
-
-                              return Dismissible(
-                                key: ValueKey(n.id),
-                                direction: DismissDirection.endToStart,
-                                background: Container(
-                                  alignment: Alignment.centerRight,
-                                  padding: const EdgeInsets.only(right: 18),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.brandRed.withValues(alpha: 0.14),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: const Icon(
-                                    Icons.delete_outline,
-                                    color: AppColors.brandRed,
-                                  ),
-                                ),
-                                onDismissed: (_) => _dismiss(n),
-                                child: Material(
-                                  color:
-                                      n.read
-                                          ? (isDark
-                                              ? AppColors.dSurface
-                                              : AppColors.lSurface)
-                                          : AppColors.brandRed.withValues(alpha: 0.07),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                    side: BorderSide(
-                                      color:
-                                          n.read
-                                              ? (isDark
-                                                  ? AppColors.dBorder
-                                                  : AppColors.lBorder)
-                                              : AppColors.brandRed.withValues(alpha: 0.3),
-                                    ),
-                                  ),
-                                  clipBehavior: Clip.antiAlias,
-                                  child: InkWell(
-                                    onTap: () => _open(n),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        if (hasImage)
-                                          SizedBox(
-                                            height: 136,
-                                            width: double.infinity,
-                                            child: Image.network(
-                                              n.imageUrl!,
-                                              fit: BoxFit.cover,
-                                              errorBuilder:
-                                                  (_, __, ___) => const SizedBox.shrink(),
-                                            ),
-                                          ),
-                                        Padding(
-                                          padding: const EdgeInsets.all(14),
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Row(
-                                                children: [
-                                                  Container(
-                                                    padding:
-                                                        const EdgeInsets.symmetric(
-                                                          horizontal: 9,
-                                                          vertical: 3,
-                                                        ),
-                                                    decoration: BoxDecoration(
-                                                      color:
-                                                          isOfferLink
-                                                              ? AppColors.brandRed
-                                                                  .withValues(alpha: 0.14)
-                                                              : (isDark
-                                                                  ? AppColors.dBorder
-                                                                  : AppColors.lBorder),
-                                                      borderRadius:
-                                                          BorderRadius.circular(999),
-                                                    ),
-                                                    child: Text(
-                                                      isOfferLink
-                                                          ? 'OFFER ALERT'
-                                                          : _typeLabel(l10n, n.type)
-                                                              .toUpperCase(),
-                                                      style: TextStyle(
-                                                        fontSize: 10,
-                                                        fontWeight: FontWeight.w800,
-                                                        color:
-                                                            isOfferLink
-                                                                ? AppColors.brandRed
-                                                                : null,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  if (!n.read) ...[
-                                                    const SizedBox(width: 8),
-                                                    Container(
-                                                      width: 8,
-                                                      height: 8,
-                                                      decoration: const BoxDecoration(
-                                                        color: AppColors.brandRed,
-                                                        shape: BoxShape.circle,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                  const Spacer(),
-                                                  Text(
-                                                    _relativeTime(n.createdAt),
-                                                    style: TextStyle(
-                                                      fontSize: 11.5,
-                                                      color:
-                                                          isDark
-                                                              ? AppColors.dTextSecondary
-                                                              : AppColors.lTextSecondary,
-                                                    ),
-                                                  ),
-                                                  IconButton(
-                                                    visualDensity:
-                                                        VisualDensity.compact,
-                                                    tooltip: l10n.text('dismissAlert'),
-                                                    icon: const Icon(
-                                                      Icons.close,
-                                                      size: 16,
-                                                    ),
-                                                    onPressed: () => _dismiss(n),
-                                                  ),
-                                                ],
-                                              ),
-                                              const SizedBox(height: 4),
-                                              Text(
-                                                n.title,
-                                                style: const TextStyle(
-                                                  fontWeight: FontWeight.w700,
-                                                  fontSize: 15,
-                                                  height: 1.3,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 5),
-                                              Text(
-                                                n.message,
-                                                style: TextStyle(
-                                                  height: 1.38,
-                                                  fontSize: 13.5,
-                                                  color:
-                                                      isDark
-                                                          ? AppColors.dTextSecondary
-                                                          : AppColors.lTextSecondary,
-                                                ),
-                                              ),
-                                              if (n.href != null &&
-                                                  n.href!.isNotEmpty) ...[
-                                                const SizedBox(height: 10),
-                                                Container(
-                                                  padding: const EdgeInsets.symmetric(
-                                                    horizontal: 12,
-                                                    vertical: 6,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color: AppColors.brandRed,
-                                                    borderRadius:
-                                                        BorderRadius.circular(999),
-                                                  ),
-                                                  child: Row(
-                                                    mainAxisSize: MainAxisSize.min,
-                                                    children: [
-                                                      Text(
-                                                        isOfferLink
-                                                            ? 'View Offer'
-                                                            : 'Open',
-                                                        style: const TextStyle(
-                                                          color: Colors.white,
-                                                          fontSize: 12,
-                                                          fontWeight: FontWeight.w700,
-                                                        ),
-                                                      ),
-                                                      const SizedBox(width: 4),
-                                                      const Icon(
-                                                        Icons.arrow_forward_rounded,
-                                                        size: 14,
-                                                        color: Colors.white,
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                              ],
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
               ),
             ],
-          );
-        },
+          ],
+        ),
+        actions: [
+          if (items != null && items.isNotEmpty) ...[
+            IconButton(
+              tooltip: l10n.text('markAllRead'),
+              icon: const Icon(Icons.done_all_rounded),
+              onPressed:
+                  unread == 0
+                      ? null
+                      : () async {
+                        await _store.markAllRead();
+                        _show();
+                      },
+            ),
+            IconButton(
+              tooltip: l10n.text('clearAll'),
+              icon: const Icon(Icons.delete_outline_rounded),
+              onPressed: () => _remove(items, 'alertsCleared'),
+            ),
+          ],
+        ],
+      ),
+      body:
+          items == null
+              ? const Center(child: CircularProgressIndicator())
+              : items.isEmpty
+              ? Padding(
+                padding: const EdgeInsets.all(Gap.lg),
+                child: StateMessage(
+                  icon: Icons.notifications_none_rounded,
+                  title: l10n.noNewNotifications,
+                  hint: l10n.text('dealsAlertsEmptyHint'),
+                  actionLabel: l10n.text('segBrowse'),
+                  onAction: () {
+                    context.go('/');
+                    TabNavigation.openExplore(const ExploreRequest());
+                  },
+                ),
+              )
+              : Column(
+                children: [
+                  _FilterTabs(
+                    unreadOnly: _unreadOnly,
+                    onChanged: (v) => setState(() => _unreadOnly = v),
+                  ),
+                  Expanded(
+                    child: RefreshIndicator(
+                      onRefresh: _load,
+                      child: _list(context, l10n, items),
+                    ),
+                  ),
+                ],
+              ),
+    );
+  }
+
+  Widget _list(
+    BuildContext context,
+    AppLocalizations l10n,
+    List<LocalNotification> items,
+  ) {
+    final now = DateTime.now();
+    final shown = _unreadOnly ? items.where((n) => !n.read).toList() : items;
+    if (shown.isEmpty) {
+      return ListView(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 72),
+            child: Column(
+              spacing: 12,
+              children: [
+                const Icon(
+                  Icons.done_all_rounded,
+                  size: 36,
+                  color: AppColors.brandRed,
+                ),
+                Text(
+                  l10n.text('alertsAllRead'),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+    return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        for (final (age, heading) in const [
+          (AlertAge.today, 'alertsToday'),
+          (AlertAge.week, 'alertsWeek'),
+          (AlertAge.earlier, 'alertsEarlier'),
+        ])
+          if (shown.where((n) => alertAge(n.createdAt, now) == age).toList()
+              case final group when group.isNotEmpty) ...[
+            SliverToBoxAdapter(child: _GroupHeading(l10n.text(heading))),
+            SliverList.separated(
+              itemCount: group.length,
+              separatorBuilder:
+                  (_, __) =>
+                      Divider(height: 1, color: Theme.of(context).dividerColor),
+              itemBuilder:
+                  (_, i) => _AlertRow(
+                    key: ValueKey(group[i].id),
+                    item: group[i],
+                    now: now,
+                    onOpen: () => _open(group[i]),
+                    onRemove: () => _remove([group[i]], 'alertRemoved'),
+                  ),
+            ),
+          ],
+        const SliverToBoxAdapter(child: SizedBox(height: 24)),
+      ],
+    );
+  }
+}
+
+class _GroupHeading extends StatelessWidget {
+  const _GroupHeading(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Semantics(
+      header: true,
+      child: Container(
+        width: double.infinity,
+        color: isDark ? AppColors.dSurfaceHigh : AppColors.lSurfaceHigh,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Text(
+          text,
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+  }
+}
+
+/// All / Unread, underlined like the app's other tabs.
+class _FilterTabs extends StatelessWidget {
+  const _FilterTabs({required this.unreadOnly, required this.onChanged});
+
+  final bool unreadOnly;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        children: [
+          for (final (value, label) in const [
+            (false, 'alertsAll'),
+            (true, 'alertsUnread'),
+          ])
+            Semantics(
+              button: true,
+              selected: unreadOnly == value,
+              child: InkWell(
+                onTap: () => onChanged(value),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  height: 46,
+                  margin: const EdgeInsets.symmetric(horizontal: 8),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        width: 3,
+                        color:
+                            unreadOnly == value
+                                ? AppColors.brandRed
+                                : AppColors.brandRed.withValues(alpha: 0),
+                      ),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Text(
+                      l10n.text(label),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color:
+                            unreadOnly == value
+                                ? null
+                                : theme.textTheme.bodySmall?.color,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AlertRow extends StatelessWidget {
+  const _AlertRow({
+    super.key,
+    required this.item,
+    required this.now,
+    required this.onOpen,
+    required this.onRemove,
+  });
+
+  final LocalNotification item;
+  final DateTime now;
+  final VoidCallback onOpen;
+  final VoidCallback onRemove;
+
+  String _when(AppLocalizations l10n) {
+    final at = item.createdAt.toLocal();
+    final age = now.difference(at);
+    if (age.inMinutes < 1) return l10n.text('timeJustNow');
+    if (age.inMinutes < 60) {
+      return l10n.format('timeMinutes', {'count': age.inMinutes});
+    }
+    if (age.inHours < 24) {
+      return l10n.format('timeHours', {'count': age.inHours});
+    }
+    if (age.inDays == 1) return l10n.text('timeYesterday');
+    if (age.inDays < 7) return l10n.format('timeDays', {'count': age.inDays});
+    return OfferPresentation.formatDate(at, l10n.locale);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final (icon, label) = switch (item.type) {
+      LocalNotificationType.dealAlert => (Icons.sell_outlined, 'dealAlertType'),
+      LocalNotificationType.nearby => (
+        Icons.location_on_outlined,
+        'nearbyAlertType',
+      ),
+      LocalNotificationType.system => (
+        Icons.info_outline_rounded,
+        'systemAlertType',
+      ),
+    };
+    final gold = item.type == LocalNotificationType.dealAlert;
+    final typeIcon = Icon(
+      icon,
+      size: 22,
+      color: gold ? AppColors.onYellow : AppColors.brandRed,
+    );
+
+    return Dismissible(
+      key: ValueKey(item.id),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        color: AppColors.brandRed,
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 24),
+        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+      ),
+      onDismissed: (_) => onRemove(),
+      child: Material(
+        color: isDark ? AppColors.dSurface : AppColors.lSurface,
+        child: InkWell(
+          onTap: onOpen,
+          child: Container(
+            // Marks an unread alert.
+            decoration: BoxDecoration(
+              border: Border(
+                left: BorderSide(
+                  width: 4,
+                  color:
+                      item.read
+                          ? AppColors.brandRed.withValues(alpha: 0)
+                          : AppColors.brandRed,
+                ),
+              ),
+            ),
+            padding: const EdgeInsets.fromLTRB(12, 14, 4, 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(Radii.md),
+                  child: Container(
+                    width: 56,
+                    height: 56,
+                    color:
+                        gold
+                            ? AppColors.brandYellow
+                            : AppColors.brandRed.withValues(alpha: 0.12),
+                    alignment: Alignment.center,
+                    child:
+                        item.imageUrl?.trim().isNotEmpty == true
+                            ? CachedNetworkImage(
+                              imageUrl: item.imageUrl!,
+                              imageBuilder:
+                                  (_, image) => ColoredBox(
+                                    color: Colors.white,
+                                    child: Image(
+                                      image: image,
+                                      width: 56,
+                                      height: 56,
+                                    ),
+                                  ),
+                              placeholder: (_, __) => typeIcon,
+                              errorWidget: (_, __, ___) => typeIcon,
+                            )
+                            : typeIcon,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        semanticsLabel:
+                            item.read
+                                ? null
+                                : '${l10n.text('alertsUnread')}: ${item.title}',
+                        style: TextStyle(
+                          fontSize: 15,
+                          height: 1.3,
+                          fontWeight:
+                              item.read ? FontWeight.w500 : FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        item.message,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          height: 1.35,
+                          color:
+                              isDark
+                                  ? AppColors.dTextSecondary
+                                  : AppColors.lTextSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${l10n.text(label)} · ${_when(l10n)}',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.text('dismissAlert'),
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                  onPressed: onRemove,
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

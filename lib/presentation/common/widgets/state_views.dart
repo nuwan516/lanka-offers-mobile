@@ -11,7 +11,7 @@ enum StateTone { brand, error }
 /// Quiet, centred message used for empty and failed states.
 ///
 /// Brand-gradient icon tile, soft radial wash, dashed (brand) or solid
-/// (error) panel border, and a pill action button.
+/// (error) panel border, and an action button.
 class StateMessage extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -120,7 +120,7 @@ class StateMessage extends StatelessWidget {
                                       end: Alignment.bottomRight,
                                       colors: [tileFrom, tileTo],
                                     ),
-                                    borderRadius: BorderRadius.circular(18),
+                                    borderRadius: BorderRadius.circular(Radii.lg),
                                     border: Border.all(
                                       color: isError
                                           ? AppColors.negative.withValues(
@@ -161,7 +161,6 @@ class StateMessage extends StatelessWidget {
                         const SizedBox(height: 18),
                         OutlinedButton(
                           style: OutlinedButton.styleFrom(
-                            shape: const StadiumBorder(),
                             side: BorderSide(
                               color: accent.withValues(alpha: 0.45),
                             ),

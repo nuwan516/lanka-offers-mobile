@@ -16,10 +16,10 @@ class LocalDealsAlertsStore {
 
   List<LocalNotification> _readAll() {
     final raw = _prefs.getString(StorageKeys.localNotifications);
-    if (raw == null || raw.isEmpty) return const [];
+    if (raw == null || raw.isEmpty) return [];
     try {
       final decoded = jsonDecode(raw);
-      if (decoded is! Map<String, dynamic>) return const [];
+      if (decoded is! Map<String, dynamic>) return [];
       final items = decoded['items'] as List<dynamic>? ?? const [];
       return items
           .whereType<Map<String, dynamic>>()
@@ -27,7 +27,7 @@ class LocalDealsAlertsStore {
           .where((n) => n.id.isNotEmpty)
           .toList();
     } catch (_) {
-      return const [];
+      return [];
     }
   }
 
@@ -50,9 +50,9 @@ class LocalDealsAlertsStore {
     final cutoff = (now ?? DateTime.now()).subtract(dismissedRetention);
     final kept =
         items.where((n) {
-          if (!n.dismissed) return true;
-          return !n.createdAt.isBefore(cutoff);
-        }).toList()
+            if (!n.dismissed) return true;
+            return !n.createdAt.isBefore(cutoff);
+          }).toList()
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     if (kept.length <= maxStored) return kept;
     return kept.take(maxStored).toList();
@@ -147,6 +147,17 @@ class LocalDealsAlertsStore {
     if (changed) await _writeAll(next);
   }
 
+  /// Undo a removal: puts the given alerts back exactly as they were.
+  Future<void> restore(List<LocalNotification> previous) async {
+    final ids = {for (final n in previous) n.id};
+    // Added back rather than edited in place: a removed alert past its
+    // retention is already gone.
+    await _writeAll([
+      ...previous,
+      ..._readAll().where((n) => !ids.contains(n.id)),
+    ]);
+  }
+
   /// Merge remote push campaigns; preserve local read/dismiss by id.
   Future<void> mergeRemote(
     List<
@@ -179,10 +190,18 @@ class LocalDealsAlertsStore {
         }
         continue;
       }
+      // Removed alerts this old are no longer remembered, so an old campaign
+      // would keep coming back.
+      if (r.sentAt != null &&
+          DateTime.now().difference(r.sentAt!) > dismissedRetention) {
+        continue;
+      }
       final offerMatch =
           r.deepLink != null
-              ? RegExp(r'^/offers?/([^/?#]+)', caseSensitive: false)
-                  .firstMatch(r.deepLink!.trim())
+              ? RegExp(
+                r'^/offers?/([^/?#]+)',
+                caseSensitive: false,
+              ).firstMatch(r.deepLink!.trim())
               : null;
       final offerId = offerMatch?.group(1);
       final normalizedHref =

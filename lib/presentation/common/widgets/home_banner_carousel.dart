@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/offer_labels.dart';
 import '../../../domain/entities/consumer_banner.dart';
+import 'coupon.dart';
 import 'offer_presentation.dart';
 
 const int _maxHeroSlides = 6;
@@ -80,7 +81,11 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel>
   /// A multiple of every possible slide count, so the pager can loop both ways.
   static const _loopStart = 6000;
 
-  final _controller = PageController(initialPage: _loopStart);
+  /// Slightly narrower than the screen, so the next slide shows at the edge.
+  final _controller = PageController(
+    initialPage: _loopStart,
+    viewportFraction: 0.92,
+  );
 
   /// One slide's time on screen. Drives the progress bar and the picture's slow
   /// drift, and moves to the next slide when it completes.
@@ -164,107 +169,230 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel>
     return (i - page).clamp(-1.0, 1.0);
   }
 
+  Widget _slide(int i) {
+    final slide = _slides[i % _slides.length];
+    return AnimatedBuilder(
+      animation: Listenable.merge([_controller, _dwell]),
+      builder:
+          (context, _) => _CouponSlide(
+            slide: slide,
+            offset: _still ? 0 : _offset(i),
+            progress: i == _page ? _dwell.value : 0,
+            onTap: switch (slide) {
+              _PromoSlide(:final banner) =>
+                banner.ctaUrl?.isNotEmpty == true
+                    ? () => _openPromo(banner)
+                    : null,
+              _FeaturedSlide(:final offer) => () => _openFeatured(offer),
+            },
+          ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_slides.isEmpty) return const SizedBox.shrink();
     final count = _slides.length;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      // The banner has a fixed height, so very large type is capped here only.
-      child: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.2,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(Radii.lg),
-          child: SizedBox(
-            height: 212,
-            // A finger on the banner holds the current slide.
-            child: Listener(
-              onPointerDown: (_) => _dwell.stop(),
-              onPointerUp: (_) => _play(),
-              onPointerCancel: (_) => _play(),
-              child: Stack(
-                children: [
-                  PageView.builder(
-                    controller: _controller,
-                    physics:
-                        count == 1
-                            ? const NeverScrollableScrollPhysics()
-                            : null,
-                    onPageChanged: (i) {
-                      setState(() => _page = i);
-                      _play(restart: true);
-                    },
-                    itemBuilder: (context, i) {
-                      final slide = _slides[i % count];
-                      return AnimatedBuilder(
-                        animation: Listenable.merge([_controller, _dwell]),
-                        builder:
-                            (context, _) => _SlideFrame(
-                              banner: slide.banner,
-                              imageUrl:
-                                  slide is _PromoSlide
-                                      ? slide.banner.imageUrl
-                                      : null,
-                              offset: _still ? 0 : _offset(i),
-                              progress: i == _page ? _dwell.value : 0,
-                              onTap: switch (slide) {
-                                _PromoSlide(:final banner) =>
-                                  banner.ctaUrl?.isNotEmpty == true
-                                      ? () => _openPromo(banner)
-                                      : null,
-                                _FeaturedSlide(:final offer) =>
-                                  () => _openFeatured(offer),
-                              },
-                              child: switch (slide) {
-                                _PromoSlide(:final banner) => _PromoCopy(
-                                  banner,
-                                ),
-                                _FeaturedSlide(:final banner, :final offer) =>
-                                  _FeaturedCopy(banner, offer),
-                              },
-                            ),
-                      );
-                    },
+    // The banner has a fixed height, so very large type is capped here only.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 12, bottom: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: 208,
+              // A finger on the banner holds the current slide.
+              child:
+                  count == 1
+                      ? Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 11),
+                        child: _slide(_page),
+                      )
+                      : Listener(
+                        onPointerDown: (_) => _dwell.stop(),
+                        onPointerUp: (_) => _play(),
+                        onPointerCancel: (_) => _play(),
+                        child: PageView.builder(
+                          controller: _controller,
+                          onPageChanged: (i) {
+                            setState(() => _page = i);
+                            _play(restart: true);
+                          },
+                          itemBuilder: (context, i) => _slide(i),
+                        ),
+                      ),
+            ),
+            if (count > 1)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                child: ExcludeSemantics(
+                  child: AnimatedBuilder(
+                    animation: _dwell,
+                    builder:
+                        (context, _) => _SlideProgress(
+                          count: count,
+                          current: _page % count,
+                          value: _still ? 1 : _dwell.value,
+                        ),
                   ),
-                  if (count > 1)
-                    Positioned(
-                      left: 18,
-                      bottom: 14,
-                      child: IgnorePointer(
-                        child: ExcludeSemantics(
-                          child: Row(
-                            children: [
-                              for (var i = 0; i < count; i++)
-                                Container(
-                                  width: 28,
-                                  height: 3,
-                                  margin: const EdgeInsets.only(right: 6),
-                                  color: Colors.white38,
-                                  alignment: Alignment.centerLeft,
-                                  child:
-                                      i == _page % count
-                                          ? AnimatedBuilder(
-                                            animation: _dwell,
-                                            builder:
-                                                (_, __) => FractionallySizedBox(
-                                                  widthFactor:
-                                                      _still ? 1 : _dwell.value,
-                                                  heightFactor: 1,
-                                                  child: const ColoredBox(
-                                                    color:
-                                                        AppColors.brandYellow,
-                                                  ),
-                                                ),
-                                          )
-                                          : null,
-                                ),
-                            ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One bar per slide; the current one fills over its time on screen.
+class _SlideProgress extends StatelessWidget {
+  const _SlideProgress({
+    required this.count,
+    required this.current,
+    required this.value,
+  });
+
+  final int count;
+  final int current;
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        for (var i = 0; i < count; i++)
+          Container(
+            width: i == current ? 36 : 14,
+            height: 4,
+            margin: const EdgeInsets.only(right: 6),
+            clipBehavior: Clip.antiAlias,
+            alignment: Alignment.centerLeft,
+            decoration: BoxDecoration(
+              color:
+                  i == current
+                      ? AppColors.brandRed.withValues(alpha: 0.3)
+                      : theme.dividerColor,
+              borderRadius: BorderRadius.circular(2),
+            ),
+            child:
+                i == current
+                    ? FractionallySizedBox(
+                      widthFactor: value,
+                      heightFactor: 1,
+                      child: const ColoredBox(color: AppColors.brandRed),
+                    )
+                    : null,
+          ),
+        const Spacer(),
+        Text(
+          '${current + 1} / $count',
+          style: theme.textTheme.bodySmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A slide drawn as a coupon: the message on a coloured panel, a perforated
+/// edge, and the picture uncovered beside it. While swiping, the copy trails
+/// the panel and the picture settles into place.
+class _CouponSlide extends StatelessWidget {
+  const _CouponSlide({
+    required this.slide,
+    required this.offset,
+    required this.progress,
+    required this.onTap,
+  });
+
+  final _HeroSlide slide;
+  final double offset;
+  final double progress;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final panel =
+        _parseHexColor(slide.banner.backgroundColor) ?? AppColors.brandRed;
+    final textColor = _parseHexColor(slide.banner.textColor) ?? Colors.white;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 5),
+      child: Semantics(
+        button: onTap != null,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            foregroundDecoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(Radii.xl),
+              border: Border.all(
+                color: isDark ? AppColors.dBorder : AppColors.lBorder,
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(Radii.xl),
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final panelWidth = box.maxWidth * 0.62;
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Positioned(
+                        left: panelWidth - CouponPanelPainter.bite * 2,
+                        right: 0,
+                        top: 0,
+                        bottom: 0,
+                        child: ColoredBox(
+                          color: Colors.white,
+                          child: Transform.scale(
+                            scale: 1 + 0.12 * offset.abs(),
+                            child: _SlidePicture(slide, progress),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                      Positioned(
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: panelWidth,
+                        child: CustomPaint(
+                          painter: CouponPanelPainter(panel),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                            child: Opacity(
+                              opacity: (1 - offset.abs() * 1.4).clamp(0.0, 1.0),
+                              child: Transform.translate(
+                                offset: Offset(40 * offset, 0),
+                                child: DefaultTextStyle.merge(
+                                  style: TextStyle(
+                                    color: textColor,
+                                    height: 1.3,
+                                  ),
+                                  child: switch (slide) {
+                                    _PromoSlide(:final banner) => _PromoCopy(
+                                      banner,
+                                    ),
+                                    _FeaturedSlide(
+                                      :final banner,
+                                      :final offer,
+                                    ) =>
+                                      _FeaturedCopy(banner, offer),
+                                  },
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -274,89 +402,59 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel>
   }
 }
 
-/// A slide's background (the admin's picture or colour, otherwise the brand
-/// gradient) with its copy. While swiping, the picture lags and the copy leads.
-class _SlideFrame extends StatelessWidget {
-  const _SlideFrame({
-    required this.banner,
-    required this.imageUrl,
-    required this.offset,
-    required this.progress,
-    required this.onTap,
-    required this.child,
-  });
+class _SlidePicture extends StatelessWidget {
+  const _SlidePicture(this.slide, this.progress);
 
-  final ConsumerBanner banner;
-  final String? imageUrl;
-  final double offset;
+  final _HeroSlide slide;
   final double progress;
-  final VoidCallback? onTap;
-  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final customBg = _parseHexColor(banner.backgroundColor);
-    final textColor = _parseHexColor(banner.textColor) ?? Colors.white;
-
-    return Semantics(
-      button: onTap != null,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: customBg,
-            gradient: customBg == null ? AppColors.heroWarmGradient : null,
+    switch (slide) {
+      case _PromoSlide(:final banner):
+        final url = banner.imageUrl;
+        if (url == null || url.isEmpty) return const CardsArtwork();
+        return Transform.scale(
+          scale: 1.08 - 0.08 * progress,
+          child: CachedNetworkImage(
+            imageUrl: url,
+            fit: BoxFit.cover,
+            placeholder: (_, __) => const CardsArtwork(),
+            errorWidget: (_, __, ___) => const CardsArtwork(),
           ),
-          child: ClipRect(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (imageUrl != null && imageUrl!.isNotEmpty) ...[
-                  Transform.translate(
-                    offset: Offset(-60 * offset, 0),
-                    child: Transform.scale(
-                      scale: 1.12 - 0.08 * progress,
-                      child: CachedNetworkImage(
-                        imageUrl: imageUrl!,
-                        fit: BoxFit.cover,
-                        errorWidget: (_, __, ___) => const SizedBox.shrink(),
-                      ),
-                    ),
-                  ),
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.bottomCenter,
-                        end: Alignment.topCenter,
-                        colors: [
-                          Color(0xD9000000),
-                          Color(0x80000000),
-                          Color(0x1A000000),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-                Opacity(
-                  opacity: (1 - offset.abs() * 1.4).clamp(0.0, 1.0),
-                  child: Transform.translate(
-                    offset: Offset(48 * offset, 0),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 18, 18, 32),
-                      child: DefaultTextStyle.merge(
-                        style: TextStyle(color: textColor, height: 1.3),
-                        child: child,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+        );
+      case _FeaturedSlide(:final offer):
+        final name = Center(
+          child: Text(
+            offer.displayMerchant,
+            textAlign: TextAlign.center,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppColors.lTextSecondary,
+              fontWeight: FontWeight.w700,
             ),
           ),
-        ),
-      ),
-    );
+        );
+        final url = [
+          offer.imageUrl,
+          offer.merchantLogoUrl,
+          offer.bankLogoUrl,
+        ].firstWhere((u) => u != null && u.isNotEmpty, orElse: () => null);
+        // Shop logos are shown whole.
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
+          child:
+              url == null
+                  ? name
+                  : CachedNetworkImage(
+                    imageUrl: url,
+                    fit: BoxFit.contain,
+                    placeholder: (_, __) => name,
+                    errorWidget: (_, __, ___) => name,
+                  ),
+        );
+    }
   }
 }
 
@@ -367,19 +465,20 @@ class _Eyebrow extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.only(left: 8),
-    decoration: const BoxDecoration(
-      border: Border(left: BorderSide(color: AppColors.brandYellow, width: 3)),
-    ),
-    child: Text(
-      text,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-    ),
+  Widget build(BuildContext context) => Text(
+    text,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
   );
 }
+
+const _titleStyle = TextStyle(
+  fontWeight: FontWeight.w800,
+  fontSize: 21,
+  height: 1.15,
+  letterSpacing: -0.3,
+);
 
 class _PromoCopy extends StatelessWidget {
   const _PromoCopy(this.banner);
@@ -388,57 +487,69 @@ class _PromoCopy extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cta = banner.ctaText;
+    final l10n = AppLocalizations.of(context)!;
+    final hasBadge = banner.badgeText?.isNotEmpty == true;
+    final cta =
+        banner.ctaText?.isNotEmpty == true
+            ? banner.ctaText!
+            : l10n.text('bannerMore');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.end,
+      mainAxisAlignment: MainAxisAlignment.center,
+      spacing: 8,
       children: [
-        if (banner.badgeText?.isNotEmpty == true) ...[
-          _Eyebrow(banner.badgeText!),
-          const SizedBox(height: 8),
-        ],
         Text(
-          banner.title.isNotEmpty ? banner.title : 'Lanka Offers',
-          maxLines: 2,
+          banner.title.isNotEmpty ? banner.title : l10n.text('appName'),
+          maxLines: hasBadge ? 2 : 3,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontWeight: FontWeight.w800,
-            fontSize: 22,
-            height: 1.18,
-          ),
+          style: _titleStyle,
         ),
-        if (banner.subtitle?.isNotEmpty == true) ...[
-          const SizedBox(height: 4),
-          Text(
-            banner.subtitle!,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13.5),
-          ),
-        ],
-        if (cta?.isNotEmpty == true && banner.ctaUrl?.isNotEmpty == true) ...[
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.brandYellow,
-              borderRadius: BorderRadius.circular(Radii.sm),
-            ),
+        if (hasBadge) CouponTicket(banner.badgeText!, fontSize: 14),
+        if (banner.subtitle?.isNotEmpty == true)
+          Flexible(
             child: Text(
-              cta!,
-              maxLines: 1,
+              banner.subtitle!,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: AppColors.onYellow,
-              ),
+              style: const TextStyle(fontSize: 13),
             ),
           ),
-        ],
+        if (banner.ctaUrl?.isNotEmpty == true) _CallToAction(cta),
       ],
     );
   }
+}
+
+/// The whole slide is tappable; this says where the tap goes.
+class _CallToAction extends StatelessWidget {
+  const _CallToAction(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 6,
+    children: [
+      Flexible(
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: AppColors.brandYellow,
+          ),
+        ),
+      ),
+      const Icon(
+        Icons.arrow_forward_rounded,
+        size: 17,
+        color: AppColors.brandYellow,
+      ),
+    ],
+  );
 }
 
 class _FeaturedCopy extends StatelessWidget {
@@ -464,97 +575,50 @@ class _FeaturedCopy extends StatelessWidget {
       merchantName: offer.displayMerchant,
     );
     final validTo = DateTime.tryParse(offer.validTo ?? '');
-    final facts = [
-      if (offer.bank.isNotEmpty)
-        CanonicalBanks.nameFor(offer.bank, l10n.locale.languageCode),
-      if (validTo != null)
-        l10n.format('validUntilDate', {
-          'date': OfferPresentation.formatDate(validTo, l10n.locale),
-        }),
-    ].join(' · ');
-    final image = [
-      offer.imageUrl,
-      offer.merchantLogoUrl,
-      offer.bankLogoUrl,
-    ].firstWhere((u) => u != null && u.isNotEmpty, orElse: () => null);
 
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      spacing: 7,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (banner.title.isNotEmpty) ...[
-                _Eyebrow(banner.title),
-                const SizedBox(height: 8),
-              ],
+        if (banner.title.isNotEmpty) _Eyebrow(banner.title),
+        Text(
+          offer.displayMerchant,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: _titleStyle,
+        ),
+        if (benefit != null)
+          CouponTicket(benefit)
+        else if (title != offer.displayMerchant)
+          Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13),
+          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final fact in [
+              if (offer.bank.isNotEmpty)
+                CanonicalBanks.nameFor(offer.bank, l10n.locale.languageCode),
+              if (validTo != null)
+                l10n.format('validUntilDate', {
+                  'date': OfferPresentation.formatDate(validTo, l10n.locale),
+                }),
+            ])
               Text(
-                offer.displayMerchant,
-                maxLines: benefit == null ? 2 : 1,
+                fact,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 20,
-                  height: 1.2,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
-              if (benefit != null)
-                Text(
-                  benefit,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 18,
-                    color: AppColors.brandYellow,
-                  ),
-                ),
-              if (title != offer.displayMerchant) ...[
-                const SizedBox(height: 4),
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13),
-                ),
-              ],
-              if (facts.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  facts,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ],
-          ),
+          ],
         ),
-        if (image != null) ...[
-          const SizedBox(width: 14),
-          Container(
-            width: 112,
-            height: 112,
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(Radii.md),
-            ),
-            child: CachedNetworkImage(
-              imageUrl: image,
-              fit: BoxFit.contain,
-              errorWidget:
-                  (_, __, ___) => const Icon(
-                    Icons.image_not_supported_outlined,
-                    color: AppColors.lTextTertiary,
-                  ),
-            ),
-          ),
-        ],
       ],
     );
   }

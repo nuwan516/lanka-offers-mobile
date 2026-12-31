@@ -1,4 +1,9 @@
+import 'dart:async';
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/di/injection.dart';
 import '../../../core/localization/app_localizations.dart';
@@ -7,9 +12,10 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../data/datasources/remote/engagement_datasource.dart';
 import '../../../domain/entities/consumer_banner.dart';
+import 'coupon.dart';
 
-/// Bottom sheet for in-app feedback questions (not Play Store).
-/// Privacy-first: dismissal is stored only on-device.
+/// Asks the in-app feedback questions (never the Play Store), one at a time.
+/// Closing it in any way starts the cooldown, which is stored only on-device.
 Future<void> showEngagementBottomSheet(
   BuildContext context, {
   required SubmitOfferPrompt prompt,
@@ -17,11 +23,90 @@ Future<void> showEngagementBottomSheet(
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    builder:
-        (context) => _FeedbackSheet(
-          prompt: prompt,
-        ),
+    builder: (context) => _FeedbackSheet(prompt: prompt),
   );
+  await getIt<EngagementPromptService>().markPromptShown(
+    cooldownDays: prompt.cooldownDays,
+  );
+}
+
+/// One tappable answer, with a tick when chosen.
+class VoteOption extends StatelessWidget {
+  const VoteOption({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final shape = BorderRadius.circular(Radii.md);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: InkWell(
+          borderRadius: shape,
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            constraints: const BoxConstraints(minHeight: 52),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color:
+                  selected ? AppColors.brandRed.withValues(alpha: 0.09) : null,
+              borderRadius: shape,
+              border: Border.all(
+                color: selected ? AppColors.brandRed : theme.dividerColor,
+              ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: selected ? AppColors.brandRed : null,
+                    border: Border.all(
+                      color: selected ? AppColors.brandRed : theme.dividerColor,
+                      width: 1.5,
+                    ),
+                  ),
+                  child:
+                      selected
+                          ? const Icon(
+                            Icons.check_rounded,
+                            size: 15,
+                            color: Colors.white,
+                          )
+                          : null,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _FeedbackSheet extends StatefulWidget {
@@ -35,299 +120,353 @@ class _FeedbackSheet extends StatefulWidget {
 
 class _FeedbackSheetState extends State<_FeedbackSheet> {
   final Map<String, String> _answers = {};
+  final _comment = <String, TextEditingController>{};
+  Timer? _advance;
+
+  /// Current question; one past the last is the thank-you.
+  int _step = 0;
+  bool _back = false;
   bool _submitting = false;
-  bool _done = false;
   String? _error;
 
-  SubmitOfferPrompt get prompt => widget.prompt;
+  List<FeedbackQuestion> get _questions => widget.prompt.questions;
 
-  bool get _requiredOk {
-    final questions = prompt.questions;
-    if (questions.isEmpty) return true;
-    return questions
-        .where((q) => q.required)
-        .every((q) => (_answers[q.id] ?? '').trim().isNotEmpty);
+  @override
+  void dispose() {
+    _advance?.cancel();
+    for (final c in _comment.values) {
+      c.dispose();
+    }
+    super.dispose();
   }
 
-  Future<void> _dismiss({bool markCooldown = true}) async {
-    final service = getIt<EngagementPromptService>();
-    if (markCooldown) {
-      await service.markPromptShown(
-        cooldownDays: prompt.cooldownDays ?? 14,
-      );
-    }
-    if (mounted) Navigator.pop(context);
+  void _goTo(int step) {
+    _advance?.cancel();
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _back = step < _step;
+      _step = step;
+      _error = null;
+    });
+  }
+
+  void _choose(FeedbackQuestion q, String option) {
+    HapticFeedback.selectionClick();
+    setState(() => _answers[q.id] = option);
+    if (_step == _questions.length - 1) return;
+    // Long enough to see the tick before the next question arrives.
+    _advance?.cancel();
+    _advance = Timer(const Duration(milliseconds: 260), () => _goTo(_step + 1));
   }
 
   Future<void> _submit() async {
-    if (!_requiredOk || _submitting) return;
+    if (_submitting) return;
     setState(() {
       _submitting = true;
       _error = null;
     });
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).languageCode;
     final ok = await getIt<EngagementDataSource>().submitFeedback(
       answers: Map<String, String>.from(_answers),
       source: 'mobile',
-      locale: locale,
+      locale: Localizations.localeOf(context).languageCode,
     );
     if (!mounted) return;
-    if (!ok) {
-      setState(() {
-        _submitting = false;
-        _error = l10n.text('feedbackError');
-      });
-      return;
+    setState(() => _submitting = false);
+    if (ok) {
+      _goTo(_questions.length);
+    } else {
+      setState(() => _error = l10n.text('feedbackError'));
     }
-    await getIt<EngagementPromptService>().markPromptShown(
-      cooldownDays: prompt.cooldownDays ?? 14,
-    );
-    if (!mounted) return;
-    setState(() {
-      _submitting = false;
-      _done = true;
-    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-    final title =
-        prompt.title.isNotEmpty ? prompt.title : l10n.text('feedbackTitle');
-    final body =
-        prompt.body.isNotEmpty ? prompt.body : l10n.text('feedbackHint');
-    final cta =
-        prompt.ctaText.isNotEmpty ? prompt.ctaText : l10n.text('feedbackCta');
+    final still = MediaQuery.disableAnimationsOf(context);
+    final done = _step >= _questions.length;
 
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(24, 8, 24, 24 + bottomInset),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          0,
+          20,
+          16 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
         child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: AppColors.brandYellow,
-                    borderRadius: BorderRadius.circular(Radii.chip),
-                  ),
-                  child: const Icon(
-                    Icons.rate_review_rounded,
-                    color: AppColors.onYellow,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                title,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              if (body.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  body,
-                  style: TextStyle(
-                    height: 1.45,
-                    color:
-                        Theme.of(context).brightness == Brightness.dark
-                            ? AppColors.dTextSecondary
-                            : AppColors.lTextSecondary,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 20),
-              if (_done) ...[
-                Text(
-                  l10n.text('feedbackThanks'),
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  l10n.text('feedbackThanksHint'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    height: 1.4,
-                    color:
-                        Theme.of(context).brightness == Brightness.dark
-                            ? AppColors.dTextSecondary
-                            : AppColors.lTextSecondary,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: () => _dismiss(markCooldown: false),
-                  child: Text(l10n.text('notNow')),
-                ),
-              ] else ...[
-                for (final q in prompt.questions) ...[
-                  Text(
-                    q.required ? '${q.prompt} *' : q.prompt,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  if (q.type == 'text')
-                    TextField(
-                      maxLength: q.maxLength ?? 500,
-                      maxLines: 3,
-                      onChanged: (v) => setState(() => _answers[q.id] = v),
-                      decoration: InputDecoration(
-                        hintText: l10n.text('feedbackCommentHint'),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(Radii.md),
+          child: AnimatedSize(
+            duration: Duration(milliseconds: still ? 0 : 260),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!done) _progress(context),
+                // Each question arrives from the side it is moving towards.
+                TweenAnimationBuilder<double>(
+                  key: ValueKey(_step),
+                  tween: Tween(begin: still ? 0 : 1, end: 0),
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOutCubic,
+                  builder:
+                      (_, t, child) => Opacity(
+                        opacity: 1 - t,
+                        child: Transform.translate(
+                          offset: Offset((_back ? -32 : 32) * t, 0),
+                          child: child,
                         ),
                       ),
-                    )
-                  else
-                    ...q.options.map((opt) {
-                      final selected = _answers[q.id] == opt.id;
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Material(
-                          color:
-                              selected
-                                  ? AppColors.brandYellow.withValues(alpha: 0.35)
-                                  : Theme.of(context).colorScheme.surface,
-                          borderRadius: BorderRadius.circular(Radii.md),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(Radii.md),
-                            onTap:
-                                () => setState(() => _answers[q.id] = opt.id),
-                            child: Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 12,
-                              ),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(Radii.md),
-                                border: Border.all(
-                                  color:
-                                      selected
-                                          ? AppColors.brandRedDark
-                                          : Theme.of(context).dividerColor,
-                                  width: selected ? 1.5 : 1,
-                                ),
-                              ),
-                              child: Text(
-                                opt.label,
-                                style: TextStyle(
-                                  fontWeight:
-                                      selected
-                                          ? FontWeight.w700
-                                          : FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }),
-                  const SizedBox(height: 12),
-                ],
-                if (_error != null) ...[
-                  Text(
-                    _error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                FilledButton(
-                  onPressed:
-                      _requiredOk && !_submitting ? () => _submit() : null,
-                  child: Text(
-                    _submitting ? l10n.loading : cta,
-                  ),
-                ),
-                TextButton(
-                  onPressed: _submitting ? null : () => _dismiss(),
-                  child: Text(l10n.text('notNow')),
+                  child: done ? const _Thanks() : _question(context),
                 ),
               ],
-            ],
+            ),
           ),
         ),
       ),
     );
   }
+
+  Widget _progress(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final total = _questions.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            if (_step > 0)
+              IconButton(
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                onPressed: _submitting ? null : () => _goTo(_step - 1),
+                icon: const Icon(Icons.arrow_back_rounded, size: 20),
+              ),
+            Expanded(
+              child: Text(
+                l10n.format('voteStep', {'step': _step + 1, 'total': total}),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ),
+            IconButton(
+              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.close_rounded, size: 20),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        TweenAnimationBuilder<double>(
+          tween: Tween(end: (_step + 1) / total),
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeOutCubic,
+          builder:
+              (_, value, __) => LinearProgressIndicator(
+                value: value,
+                minHeight: 4,
+                borderRadius: BorderRadius.circular(2),
+                color: AppColors.brandRed,
+                backgroundColor: Theme.of(context).dividerColor,
+              ),
+        ),
+        const SizedBox(height: 18),
+      ],
+    );
+  }
+
+  Widget _question(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final q = _questions[_step];
+    final last = _step == _questions.length - 1;
+    final answered = (_answers[q.id] ?? '').trim().isNotEmpty;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            q.prompt,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+              height: 1.25,
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (q.type == 'text')
+          TextField(
+            controller: _comment.putIfAbsent(q.id, TextEditingController.new),
+            maxLength: q.maxLength ?? 500,
+            minLines: 4,
+            maxLines: 6,
+            onChanged: (v) => setState(() => _answers[q.id] = v),
+            decoration: InputDecoration(
+              hintText: l10n.text('feedbackCommentHint'),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(Radii.md),
+              ),
+            ),
+          )
+        else
+          for (final option in q.options)
+            VoteOption(
+              label: option.label,
+              selected: _answers[q.id] == option.id,
+              onTap: () => _choose(q, option.id),
+            ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+          ),
+        const SizedBox(height: 8),
+        if (last)
+          FilledButton(
+            onPressed:
+                _submitting || (q.required && !answered) ? null : _submit,
+            child: Text(l10n.text(_submitting ? 'loading' : 'voteSend')),
+          )
+        else if (answered || !q.required)
+          OutlinedButton(
+            onPressed: () => _goTo(_step + 1),
+            child: Text(l10n.text(answered ? 'voteNext' : 'voteSkip')),
+          ),
+      ],
+    );
+  }
 }
 
-/// Lightweight announcement sheet for drawer-placement banners.
+class _Thanks extends StatelessWidget {
+  const _Thanks();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 12),
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 700),
+          curve: Curves.elasticOut,
+          builder: (_, t, tick) => Transform.scale(scale: t, child: tick),
+          child: const Icon(
+            Icons.check_circle_outline_rounded,
+            size: 64,
+            color: AppColors.positive,
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text(
+          l10n.text('feedbackThanks'),
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          l10n.text('feedbackThanksHint'),
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 20),
+        OutlinedButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+        ),
+      ],
+    );
+  }
+}
+
+/// Announcement for a banner with the mobile-drawer placement.
 Future<void> showAnnouncementSheet(
   BuildContext context, {
   required ConsumerBanner banner,
 }) async {
-  final service = getIt<EngagementPromptService>();
+  final l10n = AppLocalizations.of(context)!;
+  final url = banner.ctaUrl?.trim() ?? '';
   await showModalBottomSheet<void>(
     context: context,
+    isScrollControlled: true,
     builder:
-        (context) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+        (sheet) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: AppColors.brandYellow,
-                        borderRadius: BorderRadius.circular(Radii.md),
-                      ),
-                      child: const Icon(
-                        Icons.campaign_rounded,
-                        color: AppColors.onYellow,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        banner.title,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                  ],
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(Radii.lg),
+                  child: AspectRatio(
+                    aspectRatio: 2,
+                    child:
+                        banner.imageUrl?.isNotEmpty == true
+                            ? CachedNetworkImage(
+                              imageUrl: banner.imageUrl!,
+                              fit: BoxFit.cover,
+                              placeholder: (_, __) => const CardsArtwork(),
+                              errorWidget: (_, __, ___) => const CardsArtwork(),
+                            )
+                            : const CardsArtwork(),
+                  ),
                 ),
-                if (banner.subtitle != null && banner.subtitle!.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Text(banner.subtitle!, style: const TextStyle(height: 1.4)),
+                const SizedBox(height: 16),
+                if (banner.badgeText?.isNotEmpty == true) ...[
+                  CouponTicket(banner.badgeText!, fontSize: 14),
+                  const SizedBox(height: 10),
                 ],
-                const SizedBox(height: 20),
-                if (banner.ctaUrl != null && banner.ctaUrl!.isNotEmpty)
-                  FilledButton(
-                    onPressed: () async {
-                      await service.openCta(banner.ctaUrl);
-                      if (context.mounted) Navigator.pop(context);
-                    },
-                    child: Text(
-                      banner.ctaText?.isNotEmpty == true
-                          ? banner.ctaText!
-                          : 'Open',
+                Text(
+                  banner.title,
+                  style: Theme.of(
+                    sheet,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                if (banner.subtitle?.isNotEmpty == true) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    banner.subtitle!,
+                    style: Theme.of(sheet).textTheme.bodyMedium,
+                  ),
+                ],
+                const SizedBox(height: 18),
+                if (url.isNotEmpty)
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () {
+                        Navigator.pop(sheet);
+                        if (url.startsWith('/')) {
+                          context.push(url);
+                        } else {
+                          getIt<EngagementPromptService>().openCta(url);
+                        }
+                      },
+                      child: Text(
+                        banner.ctaText?.isNotEmpty == true
+                            ? banner.ctaText!
+                            : l10n.text('bannerMore'),
+                      ),
                     ),
                   ),
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(AppLocalizations.of(context)!.text('notNow')),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(sheet),
+                    child: Text(l10n.text('voteLater')),
+                  ),
                 ),
               ],
             ),

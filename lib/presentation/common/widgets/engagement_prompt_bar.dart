@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/di/injection.dart';
@@ -8,8 +10,8 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../domain/entities/consumer_banner.dart';
 import 'engagement_bottom_sheet.dart';
 
-/// Web-parity floating bar for server-driven engagement prompts (vote / rate /
-/// submit-offer). Sits above the bottom navigation; tapping opens a sheet.
+/// Small invitation to vote, above the bottom navigation. Starting opens the
+/// questions in a sheet.
 class EngagementPromptBar extends StatelessWidget {
   const EngagementPromptBar({
     super.key,
@@ -20,9 +22,8 @@ class EngagementPromptBar extends StatelessWidget {
   final SubmitOfferPrompt prompt;
   final VoidCallback onDismiss;
 
-  Future<void> _openSheet(BuildContext context) async {
+  Future<void> _start(BuildContext context) async {
     await showEngagementBottomSheet(context, prompt: prompt);
-    // Sheet CTA / Not now already writes cooldown; hide the bar afterward.
     onDismiss();
   }
 
@@ -36,99 +37,114 @@ class EngagementPromptBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
-    return Material(
-      color: Colors.transparent,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+    return TweenAnimationBuilder<double>(
+      tween: Tween(
+        begin: MediaQuery.disableAnimationsOf(context) ? 0 : 1,
+        end: 0,
+      ),
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeOutCubic,
+      builder:
+          (_, t, card) => Opacity(
+            opacity: 1 - t,
+            child: Transform.translate(offset: Offset(0, 40 * t), child: card),
+          ),
+      child: DecoratedBox(
         decoration: BoxDecoration(
-          color: AppColors.brandRedDark,
-          borderRadius: BorderRadius.circular(Radii.xl),
-          boxShadow: [
+          color: isDark ? AppColors.dSurfaceHigh : AppColors.lSurface,
+          borderRadius: BorderRadius.circular(Radii.lg),
+          border: Border.all(
+            color: isDark ? AppColors.dBorder : AppColors.lBorder,
+          ),
+          boxShadow: const [
             BoxShadow(
-              color: AppColors.brandRedDark.withValues(alpha: 0.35),
-              blurRadius: 24,
-              offset: const Offset(0, 10),
+              color: Color(0x33000000),
+              blurRadius: 20,
+              offset: Offset(0, 6),
             ),
           ],
         ),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: AppColors.brandYellow,
-                borderRadius: BorderRadius.circular(Radii.chip),
-              ),
-              child: const Icon(
-                Icons.thumb_up_alt_rounded,
-                color: AppColors.onYellow,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: InkWell(
-                onTap: () => _openSheet(context),
-                borderRadius: BorderRadius.circular(Radii.md),
-                child: Column(
+        child: Material(
+          type: MaterialType.transparency,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      prompt.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13.5,
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: AppColors.brandYellow,
+                        borderRadius: BorderRadius.circular(Radii.md),
+                      ),
+                      child: const Icon(
+                        Icons.chat_outlined,
+                        color: AppColors.onYellow,
+                        size: 21,
                       ),
                     ),
-                    if (prompt.body.isNotEmpty)
-                      Text(
-                        prompt.body,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.8),
-                          fontSize: 11.5,
-                        ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            prompt.title.isNotEmpty
+                                ? prompt.title
+                                : l10n.text('feedbackTitle'),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              height: 1.25,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            prompt.body.isNotEmpty
+                                ? prompt.body
+                                : l10n.text('feedbackThanksHint'),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
                       ),
+                    ),
                   ],
                 ),
-              ),
-            ),
-            const SizedBox(width: 4),
-            TextButton(
-              onPressed: () => _openSheet(context),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.onYellow,
-                backgroundColor: AppColors.brandYellow,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(Radii.chip),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () => _start(context),
+                        child: Text(
+                          prompt.ctaText.isNotEmpty
+                              ? prompt.ctaText
+                              : l10n.text('feedbackCta'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    TextButton(
+                      onPressed: _dismiss,
+                      child: Text(l10n.text('voteLater')),
+                    ),
+                  ],
                 ),
-              ),
-              child: Text(
-                prompt.ctaText,
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
-              ),
+              ],
             ),
-            IconButton(
-              tooltip: l10n.text('notNow'),
-              onPressed: _dismiss,
-              visualDensity: VisualDensity.compact,
-              icon: Icon(
-                Icons.close_rounded,
-                color: Colors.white.withValues(alpha: 0.75),
-                size: 18,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -149,11 +165,18 @@ class _EngagementHostState extends State<EngagementHost> {
   SubmitOfferPrompt? _prompt;
   bool _barVisible = false;
   bool _checked = false;
+  Timer? _reveal;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _reveal?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -164,10 +187,13 @@ class _EngagementHostState extends State<EngagementHost> {
     try {
       final prompt = await service.loadPromptIfDue();
       if (!mounted) return;
-      if (prompt != null) {
-        setState(() {
-          _prompt = prompt;
-          _barVisible = true;
+      if (prompt != null && prompt.questions.isNotEmpty) {
+        // People look at offers first; the invitation arrives after a while.
+        _reveal = Timer(const Duration(seconds: 8), () {
+          setState(() {
+            _prompt = prompt;
+            _barVisible = true;
+          });
         });
         return;
       }
